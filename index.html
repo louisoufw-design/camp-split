@@ -452,7 +452,7 @@ function openDlg(i) {
   editing = i || null;
   $('#dlgTitle').textContent = i ? '編輯物品' : '新增物品';
   $('#iWho').innerHTML = '<option value="">還沒人認領</option>' + Object.entries(members).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
-  $('#iName').value = i?.name || ''; $('#iCat').value = i?.category || CATS[0]; $('#iQty').value = i?.qty || '';
+  $('#iName').value = i?.name || ''; $('#iCat').value = i?.category || (cat !== 'all' ? cat : CATS[0]); $('#iQty').value = i?.qty || '';
   $('#iWhere').value = i?.where_to_buy || ''; $('#iLink').value = i?.link || ''; $('#iPrice').value = i?.price ?? '';
   $('#iWho').value = i?.assignee || ''; $('#iNote').value = i?.note || '';
   $('#dlgDel').classList.toggle('hide', !i);
