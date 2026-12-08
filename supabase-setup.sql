@@ -75,6 +75,8 @@ end $$;
 revoke execute on function camp_is_member(uuid), camp_create_trip(text,date,date,text), camp_join(text) from public, anon;
 grant execute on function camp_is_member(uuid), camp_create_trip(text,date,date,text), camp_join(text) to authenticated;
 
+grant select, insert, update, delete on camp_profiles, camp_trips, camp_members, camp_items to authenticated;
+
 alter table camp_profiles enable row level security;
 alter table camp_trips enable row level security;
 alter table camp_members enable row level security;
