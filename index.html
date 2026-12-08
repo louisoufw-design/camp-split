@@ -46,6 +46,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </header>
 
 <style>
+.update{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);display:flex;align-items:center;gap:10px;min-height:50px;border-radius:999px;padding:0 8px 0 18px;background:var(--pine);color:#fff;font-size:15px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.update b{background:var(--tent);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
+</style>
+<button class="update hide" id="updateBar" aria-live="polite">網站有新版本<b>點這裡更新</b></button>
+
+<style>
 main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 120px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .field{display:grid;gap:6px;margin-bottom:14px}
@@ -314,6 +320,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
+const APP_VERSION = '2026-12-08-110059';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
 // ================================================================
 
@@ -795,6 +802,28 @@ $('#dlgDel').onclick = async () => {
 $('#dlg').addEventListener('close', () => { $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項'; });
 
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && trip) { await loadMembers(); loadItems(); loadExp(); loadEach(); } });
+
+// ---------- 新版本提示 ----------
+let newVersion = null;
+async function checkVersion() {
+  try {
+    const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const { v } = await res.json();
+    if (v && v !== APP_VERSION) { newVersion = v; $('#updateBar').classList.remove('hide'); }
+  } catch {}
+}
+$('#updateBar').onclick = () => {
+  const q = new URLSearchParams(location.search); q.set('v', newVersion || Date.now());
+  location.replace(location.pathname + '?' + q.toString());
+};
+if (new URLSearchParams(location.search).has('v')) {
+  const q = new URLSearchParams(location.search); q.delete('v');
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+}
+setInterval(checkVersion, 3 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+checkVersion();
 
 // ---------- 啟動 ----------
 (async () => {
