@@ -249,6 +249,13 @@ dialog form{padding:20px}
 dialog h2{font-size:26px;margin-bottom:14px}
 .dRow{display:flex;gap:8px;margin-top:6px}.dRow button{flex:1}
 .del{background:transparent;color:var(--tentInk);border:1.5px solid currentColor}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;min-height:40px;cursor:pointer;color:var(--mute)}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick label .av{filter:grayscale(1);opacity:.35}
+.pick label:has(input:checked){border-color:var(--pine2);color:var(--ink);background:color-mix(in srgb,var(--pine2) 10%,transparent)}
+.pick label:has(input:checked) .av{filter:none;opacity:1}
+.pick label:has(input:focus-visible){outline:3px solid var(--tent)}
 .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;background:var(--bg);padding:4px;border-radius:12px}
 .seg label{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:9px;cursor:pointer;font-weight:700;color:var(--mute)}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -260,7 +267,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
     <h2 id="dlgTitle">新增物品</h2>
     <div class="field"><label>誰要帶</label><div class="seg" id="iMode">
       <label><input type="radio" name="mode" value="one" checked>一個人負責</label>
-      <label><input type="radio" name="mode" value="each">每人都帶</label>
+      <label><input type="radio" name="mode" value="each">各自帶一份</label>
     </div></div>
     <div class="field"><label for="iName">品項</label><input id="iName" required placeholder="例如：卡式爐"></div>
     <div class="row2">
@@ -275,7 +282,12 @@ dialog h2{font-size:26px;margin-bottom:14px}
       <div class="field"><label for="iWho">誰負責</label><select id="iWho"></select></div>
     </div>
     </div>
+    <div id="eachOnly" class="hide">
+      <div class="field"><label>誰要帶 <button type="button" class="edit" id="iAll" style="min-height:28px">全選</button></label><div class="pick" id="iBringers"></div>
+      <p class="hint" style="margin:4px 0 0">全選的話，之後才加入的人也會自動要帶。</p></div>
+    </div>
     <div class="field"><label for="iNote">備註</label><input id="iNote" placeholder="顏色、尺寸、口味…"></div>
+    <p class="msg" id="iMsg" style="margin:0 0 8px"></p>
     <div class="dRow"><button type="button" class="ghost" id="dlgCancel">取消</button><button class="primary" id="dlgSave">儲存</button></div>
     <div class="dRow"><button type="button" class="del hide" id="dlgDel">刪除這個品項</button></div>
   </form>
@@ -438,6 +450,7 @@ async function openTrip(id) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_items', filter: 'trip_id=eq.' + id }, later('ti', loadItems))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_expenses', filter: 'trip_id=eq.' + id }, later('te', loadExp))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_each_done', filter: 'trip_id=eq.' + id }, later('td', loadEach))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_members', filter: 'trip_id=eq.' + id }, later('tm', async () => { await loadMembers(); render(); renderBag(); renderMoney(); }))
     .subscribe();
 }
 function leaveTrip() { if (channel) { sb.removeChannel(channel); channel = null; } trip = null; cat = 'all'; bag = []; expenses = []; eachDone = []; }
@@ -465,6 +478,7 @@ async function loadEach() {
   const { data } = await sb.from('camp_each_done').select('item_id,user_id').eq('trip_id', trip.id);
   eachDone = data || []; render(); renderBag();
 }
+const bringersOf = i => i.bringers?.length ? i.bringers.filter(id => members[id]) : Object.keys(members);
 const packed = (itemId, uid) => eachDone.some(d => d.item_id === itemId && d.user_id === uid);
 async function toggleEach(itemId, on) {
   eachDone = on ? [...eachDone, { item_id: itemId, user_id: me.id }] : eachDone.filter(d => !(d.item_id === itemId && d.user_id === me.id));
@@ -474,7 +488,7 @@ async function toggleEach(itemId, on) {
   if (error) { alert('更新失敗，重新整理一下'); loadEach(); }
 }
 function renderBag() {
-  const each = items.filter(i => i.mode === 'each');
+  const each = items.filter(i => i.mode === 'each' && bringersOf(i).includes(me.id));
   const eachDoneN = each.filter(i => packed(i.id, me.id)).length;
   const done = bag.filter(b => b.done).length + eachDoneN, all = bag.length + each.length;
   $('#bagCount').textContent = `${done}/${all}`;
@@ -630,7 +644,7 @@ async function loadItems() {
 
 function render() {
   if (!trip || !me) return;
-  const one = items.filter(i => i.mode !== 'each'), each = items.filter(i => i.mode === 'each');
+  const one = items.filter(i => i.mode !== 'each'), each = items.filter(i => i.mode === 'each' && (filter !== 'mine' || bringersOf(i).includes(me.id)));
   const total = one.length, claimed = one.filter(i => i.status !== 'open').length;
   $('#sClaim').textContent = `${claimed}/${total}`;
   $('#sBar').style.width = (total ? claimed / total * 100 : 0) + '%';
@@ -644,7 +658,7 @@ function render() {
   const usedCats = CATS.filter(c => one.some(i => catOf(i) === c));
   if (cat !== 'all' && !usedCats.includes(cat)) cat = 'all';
   const showEach = each.length && filter !== 'open' && cat === 'all';
-  const eachHTML = showEach ? `<div class="cat"><h2>每人都帶</h2><span>${each.length} 項</span></div><p class="eachNote">每個人都要自己帶一份，在「我的行李」打勾。</p>` + each.map(eachItemHTML).join('') : '';
+  const eachHTML = showEach ? `<div class="cat"><h2>各自帶</h2><span>${each.length} 項</span></div><p class="eachNote">被指定的人各自帶一份，在「我的行李」打勾。</p>` + each.map(eachItemHTML).join('') : '';
   $('#catTabs').classList.toggle('hide', !total);
   $('#catTabs').innerHTML = [['all', '全部分類', byStatus.length], ...usedCats.map(c => [c, c, byStatus.filter(i => catOf(i) === c).length])]
     .map(([k, label, n]) => `<button role="tab" data-c="${esc(k)}" aria-selected="${cat === k}">${esc(label)}<small>${n}</small></button>`).join('');
@@ -666,13 +680,14 @@ function render() {
 }
 
 function eachItemHTML(i) {
-  const ids = Object.keys(members), n = ids.filter(id => packed(i.id, id)).length, mine = packed(i.id, me.id);
+  const ids = bringersOf(i), n = ids.filter(id => packed(i.id, id)).length, mine = packed(i.id, me.id), amI = ids.includes(me.id);
+  const who = i.bringers?.length ? `${ids.length} 人要帶` : '全員要帶';
   return `<article class="item each">
     <div class="ih"><h3>${esc(i.name)}${i.qty ? `<small>${esc(i.qty)}</small>` : ''}</h3><button class="edit" data-act="edit" data-id="${esc(i.id)}">編輯</button></div>
     ${i.note ? `<div class="sub"><span>${esc(i.note)}</span></div>` : ''}
-    <div class="acts"><span class="st ${n === ids.length ? 'bought' : 'claimed'}">${n}/${ids.length} 人打包好</span>
+    <div class="acts"><span class="st ${n === ids.length ? 'bought' : 'claimed'}">${esc(who)}・${n}/${ids.length} 打包好</span>
       <span class="faces">${ids.map(id => `<span class="av${packed(i.id, id) ? '' : ' off'}" style="background:${colorOf(id)}" title="${esc(nm(id))}${packed(i.id, id) ? ' 已打包' : ' 還沒打包'}">${esc(nm(id).slice(0, 1))}</span>`).join('')}</span>
-      <span style="flex:1"></span><button class="${mine ? 'small' : 'next'}" data-act="pack" data-id="${esc(i.id)}">${mine ? '取消打包' : '我打包好了'}</button></div></article>`;
+      <span style="flex:1"></span>${amI ? `<button class="${mine ? 'small' : 'next'}" data-act="pack" data-id="${esc(i.id)}">${mine ? '取消打包' : '我打包好了'}</button>` : ''}</div></article>`;
 }
 
 function itemHTML(i) {
@@ -732,13 +747,19 @@ function openDlg(i) {
   $('#iWho').value = i?.assignee || ''; $('#iNote').value = i?.note || '';
   const mode = i?.mode || 'one';
   document.querySelectorAll('#iMode input').forEach(r => r.checked = r.value === mode);
-  $('#oneOnly').classList.toggle('hide', mode === 'each');
+  setModeUI(mode);
+  const sel = i?.bringers?.length ? i.bringers : Object.keys(members);
+  $('#iBringers').innerHTML = Object.entries(members).map(([id, n]) =>
+    `<label><input type="checkbox" value="${esc(id)}"${sel.includes(id) ? ' checked' : ''}>${av(id, n)}${esc(n)}</label>`).join('');
+  $('#iMsg').textContent = '';
   $('#dlgDel').classList.toggle('hide', !i);
   $('#dlg').showModal(); $('#iName').focus();
 }
 $('#addBtn').onclick = () => sec === 'money' ? openX() : openDlg();
 $('#dlgCancel').onclick = () => $('#dlg').close();
-document.querySelectorAll('#iMode input').forEach(r => r.onchange = () => $('#oneOnly').classList.toggle('hide', r.value === 'each' ? r.checked : !r.checked));
+function setModeUI(mode) { $('#oneOnly').classList.toggle('hide', mode === 'each'); $('#eachOnly').classList.toggle('hide', mode !== 'each'); }
+document.querySelectorAll('#iMode input').forEach(r => r.onchange = () => { if (r.checked) setModeUI(r.value); });
+$('#iAll').onclick = () => { const cs = [...$('#iBringers').querySelectorAll('input')], all = cs.every(c => c.checked); cs.forEach(c => c.checked = !all); };
 $('#itemForm').onsubmit = async e => {
   e.preventDefault();
   const who = $('#iWho').value || null;
@@ -749,9 +770,16 @@ $('#itemForm').onsubmit = async e => {
   };
   const mode = document.querySelector('#iMode input:checked').value;
   row.mode = mode;
-  if (mode === 'each') Object.assign(row, { assignee: null, status: 'open', price: null, where_to_buy: null, link: null });
-  else if (!who) row.status = 'open';
-  else if (!editing || editing.status === 'open' || editing.assignee !== who) row.status = 'claimed';
+  if (mode === 'each') {
+    const picked = [...$('#iBringers').querySelectorAll('input:checked')].map(c => c.value);
+    if (!picked.length) return $('#iMsg').textContent = '至少選一個人要帶。';
+    const everyone = Object.keys(members).every(id => picked.includes(id));
+    Object.assign(row, { assignee: null, status: 'open', price: null, where_to_buy: null, link: null, bringers: everyone ? null : picked });
+  } else {
+    row.bringers = null;
+    if (!who) row.status = 'open';
+    else if (!editing || editing.status === 'open' || editing.assignee !== who) row.status = 'claimed';
+  }
   const q = editing ? sb.from('camp_items').update(row).eq('id', editing.id) : sb.from('camp_items').insert({ ...row, trip_id: trip.id });
   const { error } = await q;
   if (error) return alert('儲存失敗：' + error.message);
@@ -766,7 +794,7 @@ $('#dlgDel').onclick = async () => {
 };
 $('#dlg').addEventListener('close', () => { $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項'; });
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden && trip) { loadItems(); loadExp(); } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && trip) { await loadMembers(); loadItems(); loadExp(); loadEach(); } });
 
 // ---------- 啟動 ----------
 (async () => {

@@ -157,3 +157,7 @@ create policy "camp each insert own" on camp_each_done for insert to authenticat
 create policy "camp each delete own" on camp_each_done for delete to authenticated using (user_id = auth.uid());
 
 alter publication supabase_realtime add table camp_each_done;
+
+-- ===== v4：指定誰要帶、成員即時同步 =====
+alter table camp_items add column if not exists bringers uuid[];  -- null = 全員（含之後加入的人）
+alter publication supabase_realtime add table camp_members;
