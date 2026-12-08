@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>露營分工</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  朋友間的出團工具，輕快但清楚
+   IDEA   國家公園步道指示牌＋裝備檢查表
+   COLOUR 松林綠為底、帳篷橘為重點、白色牌面
+   TYPE   Barlow Condensed（指示牌字）＋ Noto Sans TC
+   LAYOUT 手機單欄，清單本身就是主畫面 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F6F3,#0E1712);--card:light-dark(#FFFFFF,#16231B);--ink:light-dark(#18241D,#E6ECE7);
+  --mute:light-dark(#5E6D63,#93A398);--line:light-dark(#DCE3DD,#26372C);
+  --pine:#1E3A2B;--pine2:light-dark(#2C5540,#3F7A5C);--tent:#EE6A24;--tentInk:light-dark(#B8480F,#FF9157);
+  --ok:light-dark(#2E7D4F,#5CC28A);--sky:light-dark(#2F6C9A,#7DB6E0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--tent);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pine);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed","Noto Sans TC";font-size:24px;font-weight:700;letter-spacing:.02em;background:none;color:#fff;padding:0}
+.logo svg{width:30px;height:30px}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}
+.who button{background:rgba(255,255,255,.14);color:#fff;min-height:36px;font-size:14px;padding:0 12px}
+</style>
+<header class="top">
+  <button class="logo" id="goHome" aria-label="回到我的露營團">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 3 27h26z" fill="#EE6A24"/><path d="M16 4 9.5 27h13z" fill="#FFB27A"/><path d="M16 14l-3.5 13h7z" fill="#1E3A2B"/></svg>
+    露營分工
+  </button>
+  <div class="who hide" id="who"><span id="whoName"></span><button id="logout">登出</button></div>
+</header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 120px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-size:14px;font-weight:500;color:var(--mute)}
+.field input,.field select,.field textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.primary{background:var(--tent);color:#fff;width:100%}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.msg{font-size:14px;margin:10px 0 0;color:var(--tentInk);min-height:1em}
+.tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;margin-bottom:18px}
+.tabs button{flex:1;background:transparent;color:var(--mute);min-height:40px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hero{display:grid;gap:8px;margin:8px 0 22px}
+.hero h1{font-size:clamp(34px,8vw,46px)}
+.hero p{margin:0;color:var(--mute)}
+</style>
+<main>
+
+<section id="vAuth" class="hide">
+  <div class="hero"><h1>誰帶帳篷？<br>誰買木炭？</h1><p>建一個露營團，把要買的東西列出來，大家自己認領。</p></div>
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-mode="login">登入</button>
+      <button role="tab" aria-selected="false" data-mode="signup">註冊</button>
+    </div>
+    <form id="authForm">
+      <div class="field"><label for="aName">名字（朋友看得到，最多 10 個字）</label><input id="aName" maxlength="10" autocomplete="username" required></div>
+      <div class="field"><label for="aPw">密碼（至少 6 碼）</label><input id="aPw" type="password" minlength="6" autocomplete="current-password" required></div>
+      <button class="primary" id="authBtn">登入</button>
+      <p class="msg" id="authMsg"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+.tripCard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;width:100%;text-align:left;font-weight:400;min-height:72px}
+.date{background:var(--pine);color:#fff;border-radius:10px;width:54px;padding:6px 0;text-align:center;font-family:"Barlow Condensed";line-height:1}
+.date b{display:block;font-size:24px}.date small{font-size:13px}
+.tripCard h3{font-size:22px}.tripCard p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:8px}
+.mini{width:64px}.mini small{display:block;font-size:13px;color:var(--mute);text-align:right;margin-bottom:4px}
+details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min-height:28px}
+.empty{text-align:center;color:var(--mute);padding:28px 12px}
+</style>
+<section id="vHome" class="hide">
+  <div class="hero"><h1>我的露營團</h1></div>
+  <div id="tripList"></div>
+  <details class="panel" id="newTrip">
+    <summary>＋ 開一個新的露營團</summary>
+    <form id="tripForm" style="margin-top:14px">
+      <div class="field"><label for="tName">名稱</label><input id="tName" placeholder="例如：一月苗栗露營" required></div>
+      <div class="row2">
+        <div class="field"><label for="tStart">出發</label><input id="tStart" type="date"></div>
+        <div class="field"><label for="tEnd">回來</label><input id="tEnd" type="date"></div>
+      </div>
+      <div class="field"><label for="tLoc">營地</label><input id="tLoc" placeholder="營地名稱或地址"></div>
+      <button class="primary">建立</button>
+    </form>
+  </details>
+  <details class="panel">
+    <summary>用邀請碼加入</summary>
+    <form id="joinForm" style="margin-top:14px;display:flex;gap:8px">
+      <input id="jCode" placeholder="6 碼邀請碼" maxlength="6" style="flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)" required>
+      <button class="primary" style="width:auto">加入</button>
+    </form>
+    <p class="msg" id="joinMsg"></p>
+  </details>
+</section>
+
+<style>
+.sign{background:var(--pine);color:#fff;border-radius:16px;padding:20px;position:relative;overflow:hidden}
+.sign h1{font-size:clamp(30px,7vw,42px);padding-right:70px}
+.sign p{margin:6px 0 0;opacity:.85;font-size:15px}
+.sign svg{position:absolute;right:-6px;bottom:-4px;width:110px;opacity:.9}
+.share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.share code{background:rgba(255,255,255,.14);padding:6px 10px;border-radius:8px;font-size:16px;letter-spacing:.1em}
+.share button{background:#fff;color:var(--pine);min-height:38px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-family:"Barlow Condensed";font-size:28px;line-height:1.1}.stat span{font-size:13px;color:var(--mute)}
+.people{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px 4px 4px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
+</style>
+<section id="vTrip" class="hide">
+  <div class="sign">
+    <h1 id="trName"></h1>
+    <p id="trMeta"></p>
+    <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
+    <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sClaim">0/0</b><span>已有人認領</span><div class="bar" style="margin-top:6px"><i id="sBar" style="width:0"></i></div></div>
+    <div class="stat"><b id="sBought">0</b><span>已買好／已裝車</span></div>
+    <div class="stat"><b id="sCost">$0</b><span>預估總花費</span></div>
+  </div>
+  <div class="people" id="people"></div>
+  <div class="tabs" role="tablist" id="filters">
+    <button role="tab" aria-selected="true" data-f="all">全部</button>
+    <button role="tab" aria-selected="false" data-f="open">沒人帶</button>
+    <button role="tab" aria-selected="false" data-f="mine">我負責</button>
+  </div>
+  <div id="items"></div>
+</section>
+
+<style>
+.cat{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px}
+.cat h2{font-size:22px}.cat span{font-size:13px;color:var(--mute)}
+.item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:grid;gap:8px}
+.item[data-s=claimed]{border-left-color:var(--sky)}.item[data-s=bought]{border-left-color:var(--ok)}.item[data-s=packed]{border-left-color:var(--ok);opacity:.7}
+.item[data-s=open]{border-left-color:var(--tent)}
+.ih{display:flex;gap:10px;align-items:flex-start}
+.ih h3{font-family:"Noto Sans TC";font-size:17px;font-weight:700;line-height:1.35;flex:1}
+.ih h3 small{font-weight:400;color:var(--mute);font-size:14px;margin-left:6px}
+.edit{background:none;color:var(--mute);min-height:32px;padding:0 6px;font-size:14px;font-weight:500}
+.sub{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
+.sub a{color:var(--sky);overflow-wrap:anywhere}
+.price{white-space:nowrap}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.st.open{background:color-mix(in srgb,var(--tent) 16%,transparent);color:var(--tentInk)}
+.st.claimed{background:color-mix(in srgb,var(--sky) 16%,transparent);color:var(--sky)}
+.st.bought,.st.packed{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.acts button{min-height:38px;font-size:14px}
+.claim{background:var(--tent);color:#fff}.next{background:var(--pine2);color:#fff}
+.small{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
+.fab{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));background:var(--tent);color:#fff;border-radius:999px;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:17px;z-index:6}
+.tpl{margin-top:10px}
+</style>
+<button class="fab hide" id="addBtn">＋ 新增物品</button>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,14,.55)}
+dialog form{padding:20px}
+dialog h2{font-size:26px;margin-bottom:14px}
+.dRow{display:flex;gap:8px;margin-top:6px}.dRow button{flex:1}
+.del{background:transparent;color:var(--tentInk);border:1.5px solid currentColor}
+</style>
+<dialog id="dlg">
+  <form id="itemForm" method="dialog">
+    <h2 id="dlgTitle">新增物品</h2>
+    <div class="field"><label for="iName">品項</label><input id="iName" required placeholder="例如：卡式爐"></div>
+    <div class="row2">
+      <div class="field"><label for="iCat">分類</label><select id="iCat"></select></div>
+      <div class="field"><label for="iQty">數量</label><input id="iQty" placeholder="例如：2 台"></div>
+    </div>
+    <div class="field"><label for="iWhere">在哪裡買</label><input id="iWhere" placeholder="例如：全聯、迪卡儂、家裡有"></div>
+    <div class="field"><label for="iLink">購買連結（可不填）</label><input id="iLink" type="url" placeholder="https://"></div>
+    <div class="row2">
+      <div class="field"><label for="iPrice">預估價格（元）</label><input id="iPrice" type="number" inputmode="numeric" min="0"></div>
+      <div class="field"><label for="iWho">誰負責</label><select id="iWho"></select></div>
+    </div>
+    <div class="field"><label for="iNote">備註</label><input id="iNote" placeholder="顏色、尺寸、口味…"></div>
+    <div class="dRow"><button type="button" class="ghost" id="dlgCancel">取消</button><button class="primary" id="dlgSave">儲存</button></div>
+    <div class="dRow"><button type="button" class="del hide" id="dlgDel">刪除這個品項</button></div>
+  </form>
+</dialog>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+// ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
+const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
+// ================================================================
+
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = ['帳篷寢具','炊具','食材','飲料','照明電力','個人用品','娛樂','其他'];
+const STATUS = {open:'沒人帶',claimed:'已認領',bought:'已買好',packed:'已裝車'};
+const NEXT = {claimed:['bought','標記已買好'],bought:['packed','標記已裝車']};
+const COLORS = ['#EE6A24','#2C5540','#2F6C9A','#8A5A9E','#B8480F','#3E8E7E','#A0732A','#C23B5A'];
+const TEMPLATE = [
+  ['帳篷寢具','帳篷','依人數','迪卡儂'],['帳篷寢具','天幕','1 頂','迪卡儂'],['帳篷寢具','睡墊','每人 1','迪卡儂'],['帳篷寢具','營釘＋營槌','1 組',''],
+  ['炊具','卡式爐＋瓦斯罐','1 台＋4 罐','家樂福'],['炊具','鍋具組','1 組',''],['炊具','烤肉架','1 個','全聯'],['炊具','木炭＋點火器','2 包','全聯'],
+  ['炊具','砧板＋刀','1 組',''],['炊具','餐具＋紙盤','依人數','全聯'],['炊具','冰桶＋冰塊','1 個',''],
+  ['食材','烤肉肉片','','全聯／好市多'],['食材','蔬菜','',''],['食材','隔天早餐','',''],['飲料','礦泉水','2 箱','全聯'],['飲料','飲料／啤酒','',''],
+  ['照明電力','營燈','2 盞',''],['照明電力','延長線','1 條',''],['照明電力','行動電源','',''],
+  ['其他','垃圾袋','1 包',''],['其他','衛生紙＋濕紙巾','',''],['其他','防蚊液','',''],['其他','急救包','1 個',''],['娛樂','撲克牌／桌遊','','']
+];
+let me = null, trip = null, items = [], members = {}, filter = 'all', mode = 'login', channel = null, editing = null;
+const pendingJoin = new URLSearchParams(location.search).get('join');
+
+const toEmail = name => 'u' + [...new TextEncoder().encode(name.trim())].map(b => b.toString(16).padStart(2, '0')).join('') + '@campsplit.app';
+const colorOf = id => COLORS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const av = (id, name) => `<span class="av" style="background:${colorOf(id)}">${esc((name || '?').slice(0, 1))}</span>`;
+const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+
+function show(v) {
+  for (const id of ['vAuth', 'vHome', 'vTrip']) $('#' + id).classList.toggle('hide', id !== v);
+  $('#addBtn').classList.toggle('hide', v !== 'vTrip');
+  $('#who').classList.toggle('hide', v === 'vAuth');
+  window.scrollTo(0, 0);
+}
+
+// ---------- 登入 / 註冊 ----------
+document.querySelectorAll('#vAuth .tabs button').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('#vAuth .tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('#authBtn').textContent = mode === 'login' ? '登入' : '註冊並登入';
+  $('#aPw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  $('#authMsg').textContent = '';
+});
+
+$('#authForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#aName').value.trim(), pw = $('#aPw').value, msg = $('#authMsg');
+  if (!name) return;
+  msg.textContent = '處理中…';
+  const email = toEmail(name);
+  if (mode === 'signup') {
+    const { data, error } = await sb.auth.signUp({ email, password: pw });
+    if (error) return msg.textContent = /registered|exists/i.test(error.message) ? '這個名字已經有人用了，換一個或直接登入。' : '註冊失敗：' + error.message;
+    if (!data.session) return msg.textContent = '註冊成功，但 Supabase 還開著 Email 驗證，請到 Authentication 設定關掉「Confirm email」。';
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) return msg.textContent = '名字或密碼不對。';
+  }
+  const { data: { user } } = await sb.auth.getUser();
+  await sb.from('camp_profiles').upsert({ id: user.id, name });
+  msg.textContent = '';
+  await afterLogin(user, name);
+};
+
+$('#logout').onclick = async () => { await sb.auth.signOut(); leaveTrip(); me = null; show('vAuth'); };
+$('#goHome').onclick = () => { if (me) { leaveTrip(); loadHome(); } };
+
+async function afterLogin(user, name) {
+  if (!name) {
+    const { data } = await sb.from('camp_profiles').select('name').eq('id', user.id).maybeSingle();
+    name = data?.name || '我';
+  }
+  me = { id: user.id, name };
+  $('#whoName').textContent = name;
+  if (pendingJoin) {
+    history.replaceState(null, '', location.pathname);
+    const { data, error } = await sb.rpc('camp_join', { p_code: pendingJoin });
+    if (!error) return openTrip(data);
+  }
+  loadHome();
+}
+
+// ---------- 我的露營團 ----------
+async function loadHome() {
+  show('vHome');
+  const list = $('#tripList');
+  list.innerHTML = '<p class="empty">載入中…</p>';
+  const { data: trips, error } = await sb.from('camp_trips').select('*').order('start_date', { ascending: true, nullsFirst: false });
+  if (error) return list.innerHTML = `<p class="empty">讀取失敗：${esc(error.message)}</p>`;
+  if (!trips.length) { list.innerHTML = '<p class="empty">還沒有露營團。開一個新的，或用朋友給的邀請碼加入。</p>'; $('#newTrip').open = true; return; }
+  const { data: its } = await sb.from('camp_items').select('trip_id,status');
+  list.innerHTML = trips.map(t => {
+    const mine = (its || []).filter(i => i.trip_id === t.id), done = mine.filter(i => i.status !== 'open').length;
+    const pct = mine.length ? Math.round(done / mine.length * 100) : 0;
+    return `<button class="tripCard" data-id="${esc(t.id)}">
+      <span class="date"><b>${t.start_date ? +t.start_date.slice(8, 10) : '–'}</b><small>${t.start_date ? +t.start_date.slice(5, 7) + ' 月' : '未定'}</small></span>
+      <span><h3>${esc(t.name)}</h3><p>${esc(t.location || '營地未定')}</p></span>
+      <span class="mini"><small>${done}/${mine.length}</small><span class="bar"><i style="width:${pct}%"></i></span></span></button>`;
+  }).join('');
+  list.querySelectorAll('.tripCard').forEach(b => b.onclick = () => openTrip(b.dataset.id));
+}
+
+$('#tripForm').onsubmit = async e => {
+  e.preventDefault();
+  const { data, error } = await sb.rpc('camp_create_trip', {
+    p_name: $('#tName').value.trim(), p_start: $('#tStart').value || null, p_end: $('#tEnd').value || null, p_location: $('#tLoc').value.trim() || null
+  });
+  if (error) return alert('建立失敗：' + error.message);
+  e.target.reset();
+  openTrip(data.id);
+};
+
+$('#joinForm').onsubmit = async e => {
+  e.preventDefault();
+  const { data, error } = await sb.rpc('camp_join', { p_code: $('#jCode').value });
+  if (error) return $('#joinMsg').textContent = '找不到這個邀請碼。';
+  e.target.reset(); $('#joinMsg').textContent = '';
+  openTrip(data);
+};
+
+// ---------- 露營團內頁 ----------
+async function openTrip(id) {
+  leaveTrip();
+  const { data: t, error } = await sb.from('camp_trips').select('*').eq('id', id).single();
+  if (error) return loadHome();
+  trip = t;
+  $('#trName').textContent = t.name;
+  const dates = t.start_date ? md(t.start_date) + (t.end_date && t.end_date !== t.start_date ? '–' + md(t.end_date) : '') : '日期未定';
+  $('#trMeta').textContent = dates + '　' + (t.location || '營地未定');
+  $('#trCode').textContent = t.join_code;
+  show('vTrip');
+  await Promise.all([loadMembers(), loadItems()]);
+  channel = sb.channel('camp-' + id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_items', filter: 'trip_id=eq.' + id }, () => { clearTimeout(channel.t); channel.t = setTimeout(loadItems, 300); })
+    .subscribe();
+}
+function leaveTrip() { if (channel) { sb.removeChannel(channel); channel = null; } trip = null; }
+
+async function loadMembers() {
+  const { data: ms } = await sb.from('camp_members').select('user_id').eq('trip_id', trip.id);
+  const ids = (ms || []).map(m => m.user_id);
+  const { data: ps } = ids.length ? await sb.from('camp_profiles').select('id,name').in('id', ids) : { data: [] };
+  members = {}; ids.forEach(i => members[i] = '成員'); (ps || []).forEach(p => members[p.id] = p.name);
+}
+async function loadItems() {
+  if (!trip) return;
+  const { data } = await sb.from('camp_items').select('*').eq('trip_id', trip.id).order('created_at');
+  items = data || [];
+  if (items.some(i => i.assignee && !members[i.assignee])) await loadMembers();
+  render();
+}
+
+function render() {
+  const total = items.length, claimed = items.filter(i => i.status !== 'open').length;
+  $('#sClaim').textContent = `${claimed}/${total}`;
+  $('#sBar').style.width = (total ? claimed / total * 100 : 0) + '%';
+  $('#sBought').textContent = items.filter(i => i.status === 'bought' || i.status === 'packed').length;
+  $('#sCost').textContent = '$' + items.reduce((a, i) => a + (i.price || 0), 0).toLocaleString();
+  $('#people').innerHTML = Object.entries(members).map(([id, n]) =>
+    `<span class="chip">${av(id, n)}${esc(n)}・${items.filter(i => i.assignee === id).length} 項</span>`).join('');
+
+  const shown = items.filter(i => filter === 'all' || (filter === 'open' ? i.status === 'open' : i.assignee === me.id));
+  const box = $('#items');
+  if (!total) {
+    box.innerHTML = `<div class="panel empty">清單還是空的。<br>按右下角新增，或先套用常見清單再刪改。<br><button class="primary tpl" id="useTpl">套用兩天一夜基本清單（${TEMPLATE.length} 項）</button></div>`;
+    $('#useTpl').onclick = applyTemplate; return;
+  }
+  if (!shown.length) { box.innerHTML = `<p class="empty">${filter === 'open' ? '全部都有人認領了！' : '你還沒認領任何東西。'}</p>`; return; }
+  box.innerHTML = CATS.map(c => {
+    const list = shown.filter(i => (CATS.includes(i.category) ? i.category : '其他') === c);
+    if (!list.length) return '';
+    return `<div class="cat"><h2>${c}</h2><span>${list.length} 項</span></div>` + list.map(itemHTML).join('');
+  }).join('');
+  box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act));
+}
+
+function itemHTML(i) {
+  const who = i.assignee ? `<span class="chip">${av(i.assignee, members[i.assignee])}${esc(members[i.assignee] || '成員')}</span>` : '';
+  const where = i.where_to_buy || i.link ? `<span>買：${i.link && /^https?:\/\//.test(i.link) ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.where_to_buy || '購買連結')}</a>` : esc(i.where_to_buy)}</span>` : '';
+  const mine = i.assignee === me.id;
+  let btns = '';
+  if (i.status === 'open') btns = `<button class="claim" data-act="claim" data-id="${esc(i.id)}">我來帶</button>`;
+  else if (mine) btns = (NEXT[i.status] ? `<button class="next" data-act="next" data-id="${esc(i.id)}">${NEXT[i.status][1]}</button>` : '') +
+    `<button class="small" data-act="drop" data-id="${esc(i.id)}">${i.status === 'claimed' ? '放棄' : '退回'}</button>`;
+  return `<article class="item" data-s="${esc(i.status)}">
+    <div class="ih"><h3>${esc(i.name)}${i.qty ? `<small>${esc(i.qty)}</small>` : ''}</h3><button class="edit" data-act="edit" data-id="${esc(i.id)}">編輯</button></div>
+    ${where || i.price || i.note ? `<div class="sub">${where}${i.price ? `<span class="price">約 $${Number(i.price).toLocaleString()}</span>` : ''}${i.note ? `<span>${esc(i.note)}</span>` : ''}</div>` : ''}
+    <div class="acts"><span class="st ${esc(i.status)}">${STATUS[i.status] || ''}</span>${who}<span style="flex:1"></span>${btns}</div></article>`;
+}
+
+async function act(id, a) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  if (a === 'edit') return openDlg(i);
+  const patch = a === 'claim' ? { assignee: me.id, status: 'claimed' }
+    : a === 'next' ? { status: NEXT[i.status][0] }
+    : i.status === 'claimed' ? { assignee: null, status: 'open' } : { status: 'claimed' };
+  Object.assign(i, patch); render();
+  const { error } = await sb.from('camp_items').update(patch).eq('id', id);
+  if (error) { alert('更新失敗，重新整理一下'); loadItems(); }
+}
+
+async function applyTemplate() {
+  const rows = TEMPLATE.map(([category, name, qty, where_to_buy]) => ({ trip_id: trip.id, category, name, qty: qty || null, where_to_buy: where_to_buy || null }));
+  const { error } = await sb.from('camp_items').insert(rows);
+  if (error) alert('套用失敗：' + error.message);
+  loadItems();
+}
+
+document.querySelectorAll('#filters button').forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll('#filters button').forEach(x => x.setAttribute('aria-selected', x === b));
+  render();
+});
+
+$('#copyLink').onclick = async () => {
+  const url = location.origin + location.pathname + '?join=' + trip.join_code;
+  try { await navigator.clipboard.writeText(url); $('#copyLink').textContent = '已複製！'; }
+  catch { $('#copyLink').textContent = url; }
+  setTimeout(() => $('#copyLink').textContent = '複製邀請連結', 2500);
+};
+
+// ---------- 新增 / 編輯物品 ----------
+$('#iCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+function openDlg(i) {
+  editing = i || null;
+  $('#dlgTitle').textContent = i ? '編輯物品' : '新增物品';
+  $('#iWho').innerHTML = '<option value="">還沒人認領</option>' + Object.entries(members).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  $('#iName').value = i?.name || ''; $('#iCat').value = i?.category || CATS[0]; $('#iQty').value = i?.qty || '';
+  $('#iWhere').value = i?.where_to_buy || ''; $('#iLink').value = i?.link || ''; $('#iPrice').value = i?.price ?? '';
+  $('#iWho').value = i?.assignee || ''; $('#iNote').value = i?.note || '';
+  $('#dlgDel').classList.toggle('hide', !i);
+  $('#dlg').showModal(); $('#iName').focus();
+}
+$('#addBtn').onclick = () => openDlg();
+$('#dlgCancel').onclick = () => $('#dlg').close();
+$('#itemForm').onsubmit = async e => {
+  e.preventDefault();
+  const who = $('#iWho').value || null;
+  const row = {
+    name: $('#iName').value.trim(), category: $('#iCat').value, qty: $('#iQty').value.trim() || null,
+    where_to_buy: $('#iWhere').value.trim() || null, link: $('#iLink').value.trim() || null,
+    price: $('#iPrice').value === '' ? null : Math.round(+$('#iPrice').value), note: $('#iNote').value.trim() || null, assignee: who
+  };
+  if (!who) row.status = 'open';
+  else if (!editing || editing.status === 'open' || editing.assignee !== who) row.status = 'claimed';
+  const q = editing ? sb.from('camp_items').update(row).eq('id', editing.id) : sb.from('camp_items').insert({ ...row, trip_id: trip.id });
+  const { error } = await q;
+  if (error) return alert('儲存失敗：' + error.message);
+  $('#dlg').close(); loadItems();
+};
+$('#dlgDel').onclick = async () => {
+  if (!editing) return;
+  if ($('#dlgDel').dataset.sure !== '1') { $('#dlgDel').dataset.sure = '1'; $('#dlgDel').textContent = '再按一次確定刪除'; return; }
+  $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項';
+  await sb.from('camp_items').delete().eq('id', editing.id);
+  $('#dlg').close(); loadItems();
+};
+$('#dlg').addEventListener('close', () => { $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項'; });
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && trip) loadItems(); });
+
+// ---------- 啟動 ----------
+(async () => {
+  if (SB_KEY.startsWith('PASTE_')) { show('vAuth'); $('#authMsg').textContent = '還沒設定 Supabase key：打開 index.html，把最上面的 SB_KEY 換掉。'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) afterLogin(session.user); else show('vAuth');
+})();
+}
+</script>
+</body>
+</html>
