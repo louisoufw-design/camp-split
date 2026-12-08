@@ -137,6 +137,12 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
     <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
     <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
   </div>
+  <div class="tabs secTabs" id="secTabs" role="tablist">
+    <button role="tab" aria-selected="true" data-sec="gear">公用裝備</button>
+    <button role="tab" aria-selected="false" data-sec="bag">我的行李</button>
+    <button role="tab" aria-selected="false" data-sec="money">分帳</button>
+  </div>
+  <div id="secGear">
   <div class="stats">
     <div class="stat"><b id="sClaim">0/0</b><span>已有人認領</span><div class="bar" style="margin-top:6px"><i id="sBar" style="width:0"></i></div></div>
     <div class="stat"><b id="sBought">0</b><span>已買好／已裝車</span></div>
@@ -150,6 +156,32 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
   </div>
   <div class="catTabs" id="catTabs" role="tablist" aria-label="分類"></div>
   <div id="items"></div>
+  </div>
+
+  <div id="secBag" class="hide">
+    <div class="stat bagHead"><b id="bagCount">0/0</b><span>已打包</span><div class="bar" style="margin-top:6px"><i id="bagBar" style="width:0"></i></div></div>
+    <form id="bagForm" class="inline">
+      <input id="bagInput" maxlength="40" placeholder="要帶的東西，例如：睡袋" aria-label="新增行李" required>
+      <button class="primary">加入</button>
+    </form>
+    <p class="hint">這份清單只有你自己看得到。</p>
+    <div id="bagList"></div>
+  </div>
+
+  <div id="secMoney" class="hide">
+    <div class="stats two">
+      <div class="stat"><b id="mTotal">$0</b><span>總花費</span></div>
+      <div class="stat"><b id="mMine">$0</b><span id="mMineLabel">你的結餘</span></div>
+    </div>
+    <h2 class="sh">怎麼還最省事</h2>
+    <div id="mSettle"></div>
+    <div id="mPendingWrap" class="hide">
+      <h2 class="sh">已買好、還沒記帳</h2>
+      <div id="mPending"></div>
+    </div>
+    <h2 class="sh">花費紀錄</h2>
+    <div id="mList"></div>
+  </div>
 </section>
 
 <style>
@@ -175,6 +207,27 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 .small{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
 .fab{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));background:var(--tent);color:#fff;border-radius:999px;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:17px;z-index:6}
 .tpl{margin-top:10px}
+.secTabs{margin:14px 0 0}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bagHead{margin:14px 0 12px}
+.inline{display:flex;gap:8px}.inline input{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}.inline button{width:auto}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 12px}
+.bagRow{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding-right:4px}
+.bagRow label{flex:1;display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:52px;cursor:pointer}
+.bagRow input{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.bagRow.done label span{text-decoration:line-through;color:var(--mute)}
+.x{background:none;color:var(--mute);min-height:44px;width:44px;padding:0;font-size:20px;font-weight:400}
+.sh{font-size:22px;margin:22px 0 10px}
+.mRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mRow .grow{flex:1;min-width:120px}
+.mRow .amt{font-family:"Barlow Condensed";font-size:24px;font-weight:700;white-space:nowrap}
+.mRow p{margin:0;font-size:13px;color:var(--mute)}
+.mRow button{min-height:38px;font-size:14px}
+.arrow{color:var(--mute)}
+.mRow.settle{background:transparent;border-style:dashed}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;min-height:40px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--pine2)}
 .catTabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:-6px calc(-1 * max(4vw,16px)) 4px;padding:2px max(4vw,16px) 8px;scrollbar-width:none}
 .catTabs::-webkit-scrollbar{display:none}
 .catTabs button{flex:none;scroll-snap-align:start;min-height:40px;border-radius:999px;padding:0 14px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-weight:500;font-size:15px;white-space:nowrap}
@@ -211,6 +264,20 @@ dialog h2{font-size:26px;margin-bottom:14px}
     <div class="dRow"><button type="button" class="del hide" id="dlgDel">刪除這個品項</button></div>
   </form>
 </dialog>
+<dialog id="dlgX">
+  <form id="xForm" method="dialog">
+    <h2 id="xTitle">新增花費</h2>
+    <div class="field"><label for="xName">買了什麼</label><input id="xName" required placeholder="例如：營位費、肉、瓦斯"></div>
+    <div class="row2">
+      <div class="field"><label for="xAmt">金額（元）</label><input id="xAmt" type="number" inputmode="numeric" min="1" required></div>
+      <div class="field"><label for="xPayer">誰先付的</label><select id="xPayer"></select></div>
+    </div>
+    <div class="field"><label>誰要分</label><div class="checks" id="xSplit"></div></div>
+    <p class="msg" id="xMsg"></p>
+    <div class="dRow"><button type="button" class="ghost" id="xCancel">取消</button><button class="primary">儲存</button></div>
+    <div class="dRow"><button type="button" class="del hide" id="xDel">刪除這筆</button></div>
+  </form>
+</dialog>
 
 </main>
 
@@ -237,7 +304,7 @@ const TEMPLATE = [
   ['照明電力','營燈','2 盞',''],['照明電力','延長線','1 條',''],['照明電力','行動電源','',''],
   ['其他','垃圾袋','1 包',''],['其他','衛生紙＋濕紙巾','',''],['其他','防蚊液','',''],['其他','急救包','1 個',''],['娛樂','撲克牌／桌遊','','']
 ];
-let me = null, trip = null, items = [], members = {}, filter = 'all', cat = 'all', mode = 'login', channel = null, editing = null;
+let me = null, trip = null, items = [], members = {}, filter = 'all', cat = 'all', sec = 'gear', bag = [], expenses = [], editingX = null, mode = 'login', channel = null, editing = null;
 const pendingJoin = new URLSearchParams(location.search).get('join');
 
 const toEmail = name => 'u' + [...new TextEncoder().encode(name.trim())].map(b => b.toString(16).padStart(2, '0')).join('') + '@campsplit.app';
@@ -347,13 +414,168 @@ async function openTrip(id) {
   const dates = t.start_date ? md(t.start_date) + (t.end_date && t.end_date !== t.start_date ? '–' + md(t.end_date) : '') : '日期未定';
   $('#trMeta').textContent = dates + '　' + (t.location || '營地未定');
   $('#trCode').textContent = t.join_code;
-  show('vTrip');
-  await Promise.all([loadMembers(), loadItems()]);
+  show('vTrip'); setSec('gear');
+  await loadMembers();
+  await Promise.all([loadItems(), loadBag(), loadExp()]);
+  const later = (k, fn) => () => { clearTimeout(channel[k]); channel[k] = setTimeout(fn, 300); };
   channel = sb.channel('camp-' + id)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_items', filter: 'trip_id=eq.' + id }, () => { clearTimeout(channel.t); channel.t = setTimeout(loadItems, 300); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_items', filter: 'trip_id=eq.' + id }, later('ti', loadItems))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_expenses', filter: 'trip_id=eq.' + id }, later('te', loadExp))
     .subscribe();
 }
-function leaveTrip() { if (channel) { sb.removeChannel(channel); channel = null; } trip = null; cat = 'all'; }
+function leaveTrip() { if (channel) { sb.removeChannel(channel); channel = null; } trip = null; cat = 'all'; bag = []; expenses = []; }
+
+function setSec(s) {
+  sec = s;
+  document.querySelectorAll('#secTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.sec === s));
+  $('#secGear').classList.toggle('hide', s !== 'gear');
+  $('#secBag').classList.toggle('hide', s !== 'bag');
+  $('#secMoney').classList.toggle('hide', s !== 'money');
+  $('#addBtn').classList.toggle('hide', s === 'bag');
+  $('#addBtn').textContent = s === 'money' ? '＋ 新增花費' : '＋ 新增物品';
+}
+document.querySelectorAll('#secTabs button').forEach(b => b.onclick = () => setSec(b.dataset.sec));
+const nm = id => members[id] || '成員';
+
+// ---------- 我的行李 ----------
+async function loadBag() {
+  if (!trip) return;
+  const { data } = await sb.from('camp_personal').select('*').eq('trip_id', trip.id).eq('user_id', me.id).order('created_at');
+  bag = data || []; renderBag();
+}
+function renderBag() {
+  const done = bag.filter(b => b.done).length;
+  $('#bagCount').textContent = `${done}/${bag.length}`;
+  $('#bagBar').style.width = (bag.length ? done / bag.length * 100 : 0) + '%';
+  const list = [...bag.filter(b => !b.done), ...bag.filter(b => b.done)];
+  $('#bagList').innerHTML = list.length ? list.map(b => `<div class="bagRow${b.done ? ' done' : ''}">
+    <label><input type="checkbox" data-id="${esc(b.id)}"${b.done ? ' checked' : ''}><span>${esc(b.name)}</span></label>
+    <button class="x" data-del="${esc(b.id)}" aria-label="刪除 ${esc(b.name)}">×</button></div>`).join('')
+    : '<p class="empty">還沒有東西。把自己要帶的睡袋、衣服、盥洗用品加進來，出發前一項一項勾掉。</p>';
+  $('#bagList').querySelectorAll('input').forEach(c => c.onchange = async () => {
+    const b = bag.find(x => x.id === c.dataset.id); b.done = c.checked; renderBag();
+    await sb.from('camp_personal').update({ done: c.checked }).eq('id', b.id);
+  });
+  $('#bagList').querySelectorAll('[data-del]').forEach(x => x.onclick = async () => {
+    bag = bag.filter(b => b.id !== x.dataset.del); renderBag();
+    await sb.from('camp_personal').delete().eq('id', x.dataset.del);
+  });
+}
+$('#bagForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#bagInput').value.trim(); if (!name) return;
+  $('#bagInput').value = '';
+  const { error } = await sb.from('camp_personal').insert({ trip_id: trip.id, name });
+  if (error) alert('加入失敗：' + error.message);
+  loadBag(); $('#bagInput').focus();
+};
+
+// ---------- 分帳 ----------
+async function loadExp() {
+  if (!trip) return;
+  const { data } = await sb.from('camp_expenses').select('*').eq('trip_id', trip.id).order('created_at', { ascending: false });
+  expenses = data || [];
+  if (expenses.some(e => !members[e.payer])) await loadMembers();
+  renderMoney();
+}
+function balances() {
+  const bal = {}; Object.keys(members).forEach(id => bal[id] = 0);
+  for (const e of expenses) {
+    bal[e.payer] = (bal[e.payer] || 0) + e.amount;
+    const share = e.amount / e.split_among.length;
+    for (const p of e.split_among) bal[p] = (bal[p] || 0) - share;
+  }
+  return bal;
+}
+function transfers(bal) {
+  const debt = Object.entries(bal).filter(([, v]) => v < -0.5).map(([id, v]) => [id, -v]).sort((a, b) => b[1] - a[1]);
+  const cred = Object.entries(bal).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < debt.length && j < cred.length) {
+    const amt = Math.min(debt[i][1], cred[j][1]);
+    if (Math.round(amt) > 0) out.push([debt[i][0], cred[j][0], Math.round(amt)]);
+    debt[i][1] -= amt; cred[j][1] -= amt;
+    if (debt[i][1] < 0.5) i++;
+    if (cred[j][1] < 0.5) j++;
+  }
+  return out;
+}
+function renderMoney() {
+  if (!trip || !me) return;
+  const real = expenses.filter(e => e.kind === 'expense');
+  $('#mTotal').textContent = '$' + real.reduce((a, e) => a + e.amount, 0).toLocaleString();
+  const bal = balances(), mine = Math.round(bal[me.id] || 0);
+  $('#mMine').textContent = '$' + Math.abs(mine).toLocaleString();
+  $('#mMine').style.color = mine > 0 ? 'var(--ok)' : mine < 0 ? 'var(--tentInk)' : '';
+  $('#mMineLabel').textContent = mine > 0 ? '別人總共要給你' : mine < 0 ? '你總共要付出去' : '你目前不欠也不被欠';
+
+  const tr = transfers(bal);
+  $('#mSettle').innerHTML = tr.length ? tr.map(([f, t, a]) => `<div class="mRow">
+    ${av(f, nm(f))}<span>${esc(nm(f))}</span><span class="arrow">→</span>${av(t, nm(t))}<span class="grow">${esc(nm(t))}</span>
+    <span class="amt">$${a.toLocaleString()}</span><button class="next" data-settle="${esc(f)}|${esc(t)}|${a}">已還款</button></div>`).join('')
+    : `<p class="empty">${real.length ? '大家都結清了！' : '記下第一筆花費後，這裡會算出誰該給誰多少。'}</p>`;
+  $('#mSettle').querySelectorAll('[data-settle]').forEach(b => b.onclick = async () => {
+    const [f, t, a] = b.dataset.settle.split('|');
+    b.disabled = true;
+    const { error } = await sb.from('camp_expenses').insert({ trip_id: trip.id, title: '還款', amount: +a, payer: f, split_among: [t], kind: 'settle' });
+    if (error) alert('記錄失敗：' + error.message);
+    loadExp();
+  });
+
+  const pend = items.filter(i => (i.status === 'bought' || i.status === 'packed') && i.price > 0 && i.assignee && !expenses.some(e => e.item_id === i.id));
+  $('#mPendingWrap').classList.toggle('hide', !pend.length);
+  $('#mPending').innerHTML = pend.map(i => `<div class="mRow">
+    <div class="grow"><b>${esc(i.name)}</b><p>${esc(nm(i.assignee))} 買的・全員平分</p></div>
+    <span class="amt">$${Number(i.price).toLocaleString()}</span><button class="claim" data-pend="${esc(i.id)}">加入分帳</button></div>`).join('');
+  $('#mPending').querySelectorAll('[data-pend]').forEach(b => b.onclick = async () => {
+    const i = items.find(x => x.id === b.dataset.pend); b.disabled = true;
+    const { error } = await sb.from('camp_expenses').insert({ trip_id: trip.id, title: i.name, amount: i.price, payer: i.assignee, split_among: Object.keys(members), item_id: i.id });
+    if (error) alert('加入失敗：' + error.message);
+    loadExp();
+  });
+
+  const n = Object.keys(members).length;
+  $('#mList').innerHTML = expenses.length ? expenses.map(e => e.kind === 'settle'
+    ? `<div class="mRow settle"><div class="grow"><b>${esc(nm(e.payer))} 還給 ${esc(nm(e.split_among[0]))}</b><p>已還款</p></div><span class="amt">$${e.amount.toLocaleString()}</span><button class="small" data-undo="${esc(e.id)}">取消</button></div>`
+    : `<div class="mRow"><div class="grow"><b>${esc(e.title)}</b><p>${esc(nm(e.payer))} 先付・${e.split_among.length >= n ? '全員' : e.split_among.length + ' 人'}平分・每人 $${Math.round(e.amount / e.split_among.length).toLocaleString()}</p></div><span class="amt">$${e.amount.toLocaleString()}</span><button class="edit" data-x="${esc(e.id)}">編輯</button></div>`).join('')
+    : '<p class="empty">還沒有花費紀錄。按右下角新增，或把已買好的物品加進來。</p>';
+  $('#mList').querySelectorAll('[data-x]').forEach(b => b.onclick = () => openX(expenses.find(e => e.id === b.dataset.x)));
+  $('#mList').querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '確定取消？'; return; }
+    await sb.from('camp_expenses').delete().eq('id', b.dataset.undo); loadExp();
+  });
+}
+
+function openX(e) {
+  editingX = e || null;
+  $('#xTitle').textContent = e ? '編輯花費' : '新增花費';
+  $('#xName').value = e?.title || ''; $('#xAmt').value = e?.amount || ''; $('#xMsg').textContent = '';
+  $('#xPayer').innerHTML = Object.entries(members).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  $('#xPayer').value = e?.payer || me.id;
+  $('#xSplit').innerHTML = Object.entries(members).map(([id, n]) =>
+    `<label><input type="checkbox" value="${esc(id)}"${!e || e.split_among.includes(id) ? ' checked' : ''}>${esc(n)}</label>`).join('');
+  $('#xDel').classList.toggle('hide', !e);
+  $('#dlgX').showModal(); if (!e) $('#xName').focus();
+}
+$('#xCancel').onclick = () => $('#dlgX').close();
+$('#xForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const split = [...$('#xSplit').querySelectorAll('input:checked')].map(c => c.value);
+  const amount = Math.round(+$('#xAmt').value);
+  if (!split.length) return $('#xMsg').textContent = '至少要勾一個人分。';
+  if (!(amount > 0)) return $('#xMsg').textContent = '金額要大於 0。';
+  const row = { title: $('#xName').value.trim(), amount, payer: $('#xPayer').value, split_among: split };
+  const { error } = editingX ? await sb.from('camp_expenses').update(row).eq('id', editingX.id)
+    : await sb.from('camp_expenses').insert({ ...row, trip_id: trip.id });
+  if (error) return $('#xMsg').textContent = '儲存失敗：' + error.message;
+  $('#dlgX').close(); loadExp();
+};
+$('#xDel').onclick = async () => {
+  if ($('#xDel').dataset.sure !== '1') { $('#xDel').dataset.sure = '1'; $('#xDel').textContent = '再按一次確定刪除'; return; }
+  await sb.from('camp_expenses').delete().eq('id', editingX.id);
+  $('#dlgX').close(); loadExp();
+};
+$('#dlgX').addEventListener('close', () => { $('#xDel').dataset.sure = ''; $('#xDel').textContent = '刪除這筆'; });
 
 async function loadMembers() {
   const { data: ms } = await sb.from('camp_members').select('user_id').eq('trip_id', trip.id);
@@ -366,7 +588,7 @@ async function loadItems() {
   const { data } = await sb.from('camp_items').select('*').eq('trip_id', trip.id).order('created_at');
   items = data || [];
   if (items.some(i => i.assignee && !members[i.assignee])) await loadMembers();
-  render();
+  render(); renderMoney();
 }
 
 function render() {
@@ -458,7 +680,7 @@ function openDlg(i) {
   $('#dlgDel').classList.toggle('hide', !i);
   $('#dlg').showModal(); $('#iName').focus();
 }
-$('#addBtn').onclick = () => openDlg();
+$('#addBtn').onclick = () => sec === 'money' ? openX() : openDlg();
 $('#dlgCancel').onclick = () => $('#dlg').close();
 $('#itemForm').onsubmit = async e => {
   e.preventDefault();
@@ -484,7 +706,7 @@ $('#dlgDel').onclick = async () => {
 };
 $('#dlg').addEventListener('close', () => { $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項'; });
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden && trip) loadItems(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && trip) { loadItems(); loadExp(); } });
 
 // ---------- 啟動 ----------
 (async () => {

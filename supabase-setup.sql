@@ -98,3 +98,40 @@ create policy "camp items members all" on camp_items for all to authenticated
 
 -- 即時同步：別人改了清單，你的畫面會自動更新
 alter publication supabase_realtime add table camp_items;
+
+-- ===== v2：個人行李、分帳 =====
+create table if not exists camp_personal (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references camp_trips on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  done boolean not null default false,
+  created_at timestamptz default now()
+);
+create index if not exists camp_personal_trip_user_idx on camp_personal (trip_id, user_id);
+
+create table if not exists camp_expenses (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references camp_trips on delete cascade,
+  payer uuid not null references auth.users on delete cascade,
+  title text not null,
+  amount integer not null check (amount > 0),
+  split_among uuid[] not null check (cardinality(split_among) > 0),
+  kind text not null default 'expense' check (kind in ('expense','settle')),  -- settle = 還款紀錄
+  item_id uuid unique references camp_items on delete set null,
+  created_by uuid default auth.uid() references auth.users on delete set null,
+  created_at timestamptz default now()
+);
+create index if not exists camp_expenses_trip_idx on camp_expenses (trip_id);
+
+grant select, insert, update, delete on camp_personal, camp_expenses to authenticated;
+alter table camp_personal enable row level security;
+alter table camp_expenses enable row level security;
+
+create policy "camp personal own" on camp_personal for all to authenticated
+  using (user_id = auth.uid() and camp_is_member(trip_id))
+  with check (user_id = auth.uid() and camp_is_member(trip_id));
+create policy "camp expenses members all" on camp_expenses for all to authenticated
+  using (camp_is_member(trip_id)) with check (camp_is_member(trip_id));
+
+alter publication supabase_realtime add table camp_expenses;
