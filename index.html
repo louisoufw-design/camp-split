@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>露營分工</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -17,6 +17,7 @@
   --mute:light-dark(#5E6D63,#93A398);--line:light-dark(#DCE3DD,#26372C);
   --pine:#1E3A2B;--pine2:light-dark(#2C5540,#3F7A5C);--tent:#EE6A24;--tentInk:light-dark(#B8480F,#FF9157);
   --ok:light-dark(#2E7D4F,#5CC28A);--sky:light-dark(#2F6C9A,#7DB6E0)}
+:root{--dockH:calc(64px + env(safe-area-inset-bottom))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -31,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 
 <style>
-.top{background:var(--pine);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.top{background:var(--pine);color:#fff;padding:max(12px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 12px max(4vw,16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
 .logo{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed","Noto Sans TC";font-size:24px;font-weight:700;letter-spacing:.02em;background:none;color:#fff;padding:0}
 .logo svg{width:30px;height:30px}
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}
@@ -46,13 +47,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </header>
 
 <style>
-.update{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);display:flex;align-items:center;gap:10px;min-height:50px;border-radius:999px;padding:0 8px 0 18px;background:var(--pine);color:#fff;font-size:15px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.update{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--dockH) + 84px);display:flex;align-items:center;gap:10px;min-height:50px;border-radius:999px;padding:0 8px 0 18px;background:var(--pine);color:#fff;font-size:15px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .update b{background:var(--tent);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
 <button class="update hide" id="updateBar" aria-live="polite">網站有新版本<b>點這裡更新</b></button>
 
 <style>
-main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 120px}
+main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px,env(safe-area-inset-right)) calc(var(--dockH) + 110px) max(4vw,16px,env(safe-area-inset-left))}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .field{display:grid;gap:6px;margin-bottom:14px}
 .field label{font-size:14px;font-weight:500;color:var(--mute)}
@@ -143,15 +144,15 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
     <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
     <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
   </div>
-  <div class="tabs secTabs" id="secTabs" role="tablist">
-    <button role="tab" aria-selected="true" data-sec="gear">公用裝備</button>
-    <button role="tab" aria-selected="false" data-sec="bag">我的行李</button>
-    <button role="tab" aria-selected="false" data-sec="money">分帳</button>
-  </div>
+  <nav class="dock" id="secTabs" role="tablist" aria-label="頁面">
+    <button role="tab" aria-selected="true" data-sec="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 3 8.5 20h7z" opacity=".55"/></svg>公用裝備</button>
+    <button role="tab" aria-selected="false" data-sec="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6h1a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a4 4 0 0 1 4-4zm1.5 0h3V4.5h-3z"/><path d="M8 13h8v3H8z" opacity=".5"/></svg>我的行李</button>
+    <button role="tab" aria-selected="false" data-sec="money"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="6"/><circle cx="15.5" cy="15" r="6" opacity=".55"/></svg>分帳</button>
+  </nav>
   <div id="secGear">
   <div class="stats">
     <div class="stat"><b id="sClaim">0/0</b><span>已有人認領</span><div class="bar" style="margin-top:6px"><i id="sBar" style="width:0"></i></div></div>
-    <div class="stat"><b id="sBought">0</b><span>已買好／已裝車</span></div>
+    <div class="stat"><b id="sBought">0</b><span>已買好</span></div>
     <div class="stat"><b id="sCost">$0</b><span>預估總花費</span></div>
   </div>
   <div class="people" id="people"></div>
@@ -211,14 +212,18 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 .acts button{min-height:38px;font-size:14px}
 .claim{background:var(--tent);color:#fff}.next{background:var(--pine2);color:#fff}
 .small{background:transparent;color:var(--mute);border:1.5px solid var(--line)}
-.fab{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));background:var(--tent);color:#fff;border-radius:999px;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:17px;z-index:6}
+.fab{position:fixed;right:max(4vw,16px,env(safe-area-inset-right));bottom:calc(var(--dockH) + 14px);background:var(--tent);color:#fff;border-radius:999px;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:17px;z-index:6}
 .tpl{margin-top:10px}
 .item.each{border-left-color:var(--pine2)}
 .faces{display:flex;flex-wrap:wrap;gap:4px}
 .faces .av.off{filter:grayscale(1);opacity:.3}
 .eachNote{font-size:13px;color:var(--mute);margin:-4px 0 8px}
 .bagSub{font-size:14px;font-weight:700;color:var(--mute);margin:14px 0 6px}
-.secTabs{margin:14px 0 0}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:var(--dockH);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:0;-webkit-tap-highlight-color:transparent}
+.dock svg{width:26px;height:26px;fill:currentColor}
+.dock button[aria-selected=true]{color:var(--tentInk)}
+.dock button[aria-selected=true] svg{color:var(--tent)}
 .stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bagHead{margin:14px 0 12px}
 .inline{display:flex;gap:8px}.inline input{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}.inline button{width:auto}
@@ -320,7 +325,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
-const APP_VERSION = '2026-12-08-110059';
+const APP_VERSION = '2026-12-08-111420';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
 // ================================================================
 
@@ -471,7 +476,7 @@ function setSec(s) {
   $('#addBtn').classList.toggle('hide', s === 'bag');
   $('#addBtn').textContent = s === 'money' ? '＋ 新增花費' : '＋ 新增物品';
 }
-document.querySelectorAll('#secTabs button').forEach(b => b.onclick = () => setSec(b.dataset.sec));
+document.querySelectorAll('#secTabs button').forEach(b => b.onclick = () => { if (sec !== b.dataset.sec) { setSec(b.dataset.sec); window.scrollTo(0, 0); } });
 const nm = id => members[id] || '成員';
 
 // ---------- 我的行李 ----------
@@ -500,7 +505,7 @@ function renderBag() {
   const done = bag.filter(b => b.done).length + eachDoneN, all = bag.length + each.length;
   $('#bagCount').textContent = `${done}/${all}`;
   $('#bagBar').style.width = (all ? done / all * 100 : 0) + '%';
-  const eachHTML = each.length ? '<p class="bagSub">大家都要帶（別人看得到你打包了沒）</p>' + [...each].sort((a, b) => packed(a.id, me.id) - packed(b.id, me.id)).map(i => {
+  const eachHTML = each.length ? '<p class="bagSub">各自帶（大家看得到你打包了沒）</p>' + [...each].sort((a, b) => packed(a.id, me.id) - packed(b.id, me.id)).map(i => {
     const d = packed(i.id, me.id);
     return `<div class="bagRow${d ? ' done' : ''}"><label><input type="checkbox" data-each="${esc(i.id)}"${d ? ' checked' : ''}><span>${esc(i.name)}${i.note ? `<small style="color:var(--mute);margin-left:6px;font-size:13px">${esc(i.note)}</small>` : ''}</span></label></div>`;
   }).join('') + (bag.length ? '<p class="bagSub">我自己的</p>' : '') : '';
