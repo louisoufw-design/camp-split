@@ -123,6 +123,7 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 </section>
 
 <style>
+.signEdit{position:absolute;top:12px;right:12px;z-index:1;min-height:36px;padding:0 12px;font-size:14px;background:rgba(255,255,255,.14);color:#fff}
 .countdown{margin:12px 2px 0;font-weight:700;color:var(--tentInk)}
 .info{margin-top:14px}
 .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.ph h2{font-size:24px}
@@ -157,17 +158,13 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 <section id="vTrip" class="hide">
   <div id="secHome" class="hide">
   <div class="sign">
+    <button class="signEdit" id="editTrip">編輯</button>
     <h1 id="trName"></h1>
     <p id="trMeta"></p>
     <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
     <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
   </div>
   <p class="countdown" id="countdown"></p>
-
-  <div class="panel info">
-    <div class="ph"><h2>營地資訊</h2><button class="edit" id="editTrip">編輯</button></div>
-    <dl id="infoList"></dl>
-  </div>
 
   <div class="panel info">
     <div class="ph"><h2>出發路線</h2><button class="edit" id="editRoute">編輯</button></div>
@@ -338,7 +335,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 </dialog>
 <dialog id="dlgT">
   <form id="tForm" method="dialog">
-    <h2>營地資訊</h2>
+    <h2>編輯露營團</h2>
     <div class="field"><label for="eName">露營名稱</label><input id="eName" required></div>
     <div class="row2">
       <div class="field"><label for="eStart">出發</label><input id="eStart" type="date"></div>
@@ -346,15 +343,6 @@ dialog h2{font-size:26px;margin-bottom:14px}
     </div>
     <div class="field"><label for="eLoc">營地名稱</label><input id="eLoc"></div>
     <div class="field"><label for="eAddr">地址（導航用，可不填，不填就用營地名稱）</label><input id="eAddr"></div>
-    <div class="row2">
-      <div class="field"><label for="eSite">營位</label><input id="eSite" placeholder="例如：C 區 12 號"></div>
-      <div class="field"><label for="ePhone">營地電話</label><input id="ePhone" type="tel"></div>
-    </div>
-    <div class="row2">
-      <div class="field"><label for="eIn">入營時間</label><input id="eIn" placeholder="例如：13:00 後"></div>
-      <div class="field"><label for="eOut">拔營時間</label><input id="eOut" placeholder="例如：隔天 12:00 前"></div>
-    </div>
-    <div class="field"><label for="eNote">注意事項</label><textarea id="eNote" rows="3" placeholder="停車、洗澡、垃圾、寵物、夜間安靜時間…"></textarea></div>
     <div class="dRow"><button type="button" class="ghost" data-close>取消</button><button class="primary">儲存</button></div>
   </form>
 </dialog>
@@ -389,7 +377,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
-const APP_VERSION = '2026-12-08-112622';
+const APP_VERSION = '2026-12-08-160541';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
 // ================================================================
 
@@ -542,7 +530,7 @@ function setSec(s) {
 document.querySelectorAll('#secTabs button').forEach(b => b.onclick = () => { if (sec !== b.dataset.sec) { setSec(b.dataset.sec); window.scrollTo(0, 0); } });
 const nm = id => members[id] || '成員';
 
-// ---------- 首頁：營地資訊、出發路線 ----------
+// ---------- 首頁：露營團資訊、出發路線 ----------
 const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const gdir = (dest, way) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(dest) + (way.length ? '&waypoints=' + way.map(encodeURIComponent).join('%7C') : '');
 const stopQ = st => st.q || st.name;
@@ -567,14 +555,6 @@ function renderHome() {
   $('#countdown').textContent = cd; $('#countdown').classList.toggle('hide', !cd);
 
   const camp = t.address || t.location;
-  const row = (k, v) => `<dt>${k}</dt><dd>${v || '<span class="blank">未填</span>'}</dd>`;
-  $('#infoList').innerHTML =
-    row('營地', t.location ? esc(t.location) : '') +
-    row('地址', t.address ? `<a href="${esc(gmap(t.address))}" target="_blank" rel="noopener">${esc(t.address)}</a>` : '') +
-    row('營位', esc(t.site_no)) +
-    row('入營', esc(t.checkin)) + row('拔營', esc(t.checkout)) +
-    row('電話', t.phone ? `<a href="tel:${esc(t.phone.replace(/[^\d+]/g, ''))}">${esc(t.phone)}</a>` : '') +
-    (t.info_note ? `<dt>注意事項</dt><dd style="white-space:pre-line">${esc(t.info_note)}</dd>` : '');
 
   const stops = Array.isArray(t.stops) ? t.stops : [];
   $('#routeList').innerHTML = stops.map(st => `<li><span>${esc(st.name)}${st.q && st.q !== st.name ? `<small>${esc(st.q)}</small>` : ''}</span><a class="go" href="${esc(gdir(stopQ(st), []))}" target="_blank" rel="noopener">導航</a></li>`).join('') +
@@ -590,15 +570,13 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.close
 $('#editTrip').onclick = () => {
   const t = trip;
   $('#eName').value = t.name || ''; $('#eStart').value = t.start_date || ''; $('#eEnd').value = t.end_date || '';
-  $('#eLoc').value = t.location || ''; $('#eAddr').value = t.address || ''; $('#eSite').value = t.site_no || '';
-  $('#ePhone').value = t.phone || ''; $('#eIn').value = t.checkin || ''; $('#eOut').value = t.checkout || ''; $('#eNote').value = t.info_note || '';
+  $('#eLoc').value = t.location || ''; $('#eAddr').value = t.address || '';
   $('#dlgT').showModal();
 };
 $('#tForm').onsubmit = async e => {
   e.preventDefault();
   const v = id => $(id).value.trim() || null;
-  const patch = { name: $('#eName').value.trim() || trip.name, start_date: v('#eStart'), end_date: v('#eEnd'), location: v('#eLoc'), address: v('#eAddr'),
-    site_no: v('#eSite'), phone: v('#ePhone'), checkin: v('#eIn'), checkout: v('#eOut'), info_note: v('#eNote') };
+  const patch = { name: $('#eName').value.trim() || trip.name, start_date: v('#eStart'), end_date: v('#eEnd'), location: v('#eLoc'), address: v('#eAddr') };
   const { error } = await sb.from('camp_trips').update(patch).eq('id', trip.id);
   if (error) return alert('儲存失敗：' + error.message);
   Object.assign(trip, patch); renderHome(); $('#dlgT').close();
