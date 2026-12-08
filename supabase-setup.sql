@@ -135,3 +135,25 @@ create policy "camp expenses members all" on camp_expenses for all to authentica
   using (camp_is_member(trip_id)) with check (camp_is_member(trip_id));
 
 alter publication supabase_realtime add table camp_expenses;
+
+-- ===== v3：每人都帶 =====
+alter table camp_items add column if not exists mode text not null default 'one' check (mode in ('one','each'));
+
+create table if not exists camp_each_done (
+  item_id uuid not null references camp_items on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  trip_id uuid not null references camp_trips on delete cascade,
+  created_at timestamptz default now(),
+  primary key (item_id, user_id)
+);
+create index if not exists camp_each_done_trip_idx on camp_each_done (trip_id);
+
+grant select, insert, delete on camp_each_done to authenticated;
+alter table camp_each_done enable row level security;
+create policy "camp each read" on camp_each_done for select to authenticated using (camp_is_member(trip_id));
+create policy "camp each insert own" on camp_each_done for insert to authenticated
+  with check (user_id = auth.uid() and camp_is_member(trip_id)
+    and exists (select 1 from camp_items i where i.id = item_id and i.trip_id = camp_each_done.trip_id));
+create policy "camp each delete own" on camp_each_done for delete to authenticated using (user_id = auth.uid());
+
+alter publication supabase_realtime add table camp_each_done;
