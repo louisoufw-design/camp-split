@@ -161,3 +161,17 @@ alter publication supabase_realtime add table camp_each_done;
 -- ===== v4：指定誰要帶、成員即時同步 =====
 alter table camp_items add column if not exists bringers uuid[];  -- null = 全員（含之後加入的人）
 alter publication supabase_realtime add table camp_members;
+
+-- ===== v5：營地資訊、出發路線 =====
+alter table camp_trips
+  add column if not exists address text,
+  add column if not exists site_no text,
+  add column if not exists checkin text,
+  add column if not exists checkout text,
+  add column if not exists phone text,
+  add column if not exists info_note text,
+  add column if not exists stops jsonb not null default '[]'::jsonb;  -- [{name, q}] q = 導航用地址
+drop policy if exists "camp trips owner update" on camp_trips;
+create policy "camp trips members update" on camp_trips for update to authenticated
+  using (camp_is_member(id)) with check (camp_is_member(id));
+alter publication supabase_realtime add table camp_trips;

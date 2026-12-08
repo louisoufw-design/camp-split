@@ -123,6 +123,23 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 </section>
 
 <style>
+.countdown{margin:12px 2px 0;font-weight:700;color:var(--tentInk)}
+.info{margin-top:14px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.ph h2{font-size:24px}
+.info dl{margin:0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px 12px}
+.info dt{color:var(--mute);font-size:14px;padding-top:2px}.info dd{margin:0;overflow-wrap:anywhere}
+.info dd a{color:var(--sky)}
+.blank{color:var(--mute)}
+.route{list-style:none;margin:0 0 14px;padding:0;counter-reset:st}
+.route li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);counter-increment:st}
+.route li::before{content:counter(st);width:30px;height:30px;border-radius:50%;background:var(--pine2);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.route li.camp::before{content:"營";background:var(--tent)}
+.route li span{flex:1}.route li small{display:block;color:var(--mute);font-size:13px}
+.route a.go{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.navAll{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;text-decoration:none;font-weight:700;font-size:17px}
+.stopRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-bottom:8px;align-items:center}
+.stopRow .f2{display:grid;gap:4px}.stopRow input{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);width:100%}
+.stopRow button{min-height:42px;width:42px;padding:0;background:transparent;border:1.5px solid var(--line);color:var(--mute)}
 .sign{background:var(--pine);color:#fff;border-radius:16px;padding:20px;position:relative;overflow:hidden}
 .sign h1{font-size:clamp(30px,7vw,42px);padding-right:70px}
 .sign p{margin:6px 0 0;opacity:.85;font-size:15px}
@@ -138,14 +155,30 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
 </style>
 <section id="vTrip" class="hide">
+  <div id="secHome" class="hide">
   <div class="sign">
     <h1 id="trName"></h1>
     <p id="trMeta"></p>
     <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
     <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
   </div>
+  <p class="countdown" id="countdown"></p>
+
+  <div class="panel info">
+    <div class="ph"><h2>營地資訊</h2><button class="edit" id="editTrip">編輯</button></div>
+    <dl id="infoList"></dl>
+  </div>
+
+  <div class="panel info">
+    <div class="ph"><h2>出發路線</h2><button class="edit" id="editRoute">編輯</button></div>
+    <ol class="route" id="routeList"></ol>
+    <a class="primary navAll" id="navAll" target="_blank" rel="noopener">一鍵導航全程</a>
+    <p class="hint" style="margin:8px 0 0">用 Google 地圖開啟，從你現在的位置出發，依序經過每一站。</p>
+  </div>
+  </div>
   <nav class="dock" id="secTabs" role="tablist" aria-label="頁面">
-    <button role="tab" aria-selected="true" data-sec="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 3 8.5 20h7z" opacity=".55"/></svg>公用裝備</button>
+    <button role="tab" aria-selected="true" data-sec="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>首頁</button>
+    <button role="tab" aria-selected="false" data-sec="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 3 8.5 20h7z" opacity=".55"/></svg>公用裝備</button>
     <button role="tab" aria-selected="false" data-sec="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6h1a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a4 4 0 0 1 4-4zm1.5 0h3V4.5h-3z"/><path d="M8 13h8v3H8z" opacity=".5"/></svg>我的行李</button>
     <button role="tab" aria-selected="false" data-sec="money"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="6"/><circle cx="15.5" cy="15" r="6" opacity=".55"/></svg>分帳</button>
   </nav>
@@ -219,7 +252,7 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 .faces .av.off{filter:grayscale(1);opacity:.3}
 .eachNote{font-size:13px;color:var(--mute);margin:-4px 0 8px}
 .bagSub{font-size:14px;font-weight:700;color:var(--mute);margin:14px 0 6px}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:var(--dockH);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:var(--dockH);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
 .dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:700;padding:0;-webkit-tap-highlight-color:transparent}
 .dock svg{width:26px;height:26px;fill:currentColor}
 .dock button[aria-selected=true]{color:var(--tentInk)}
@@ -303,6 +336,37 @@ dialog h2{font-size:26px;margin-bottom:14px}
     <div class="dRow"><button type="button" class="del hide" id="dlgDel">刪除這個品項</button></div>
   </form>
 </dialog>
+<dialog id="dlgT">
+  <form id="tForm" method="dialog">
+    <h2>營地資訊</h2>
+    <div class="field"><label for="eName">露營名稱</label><input id="eName" required></div>
+    <div class="row2">
+      <div class="field"><label for="eStart">出發</label><input id="eStart" type="date"></div>
+      <div class="field"><label for="eEnd">回來</label><input id="eEnd" type="date"></div>
+    </div>
+    <div class="field"><label for="eLoc">營地名稱</label><input id="eLoc"></div>
+    <div class="field"><label for="eAddr">地址（導航用，可不填，不填就用營地名稱）</label><input id="eAddr"></div>
+    <div class="row2">
+      <div class="field"><label for="eSite">營位</label><input id="eSite" placeholder="例如：C 區 12 號"></div>
+      <div class="field"><label for="ePhone">營地電話</label><input id="ePhone" type="tel"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="eIn">入營時間</label><input id="eIn" placeholder="例如：13:00 後"></div>
+      <div class="field"><label for="eOut">拔營時間</label><input id="eOut" placeholder="例如：隔天 12:00 前"></div>
+    </div>
+    <div class="field"><label for="eNote">注意事項</label><textarea id="eNote" rows="3" placeholder="停車、洗澡、垃圾、寵物、夜間安靜時間…"></textarea></div>
+    <div class="dRow"><button type="button" class="ghost" data-close>取消</button><button class="primary">儲存</button></div>
+  </form>
+</dialog>
+<dialog id="dlgR">
+  <form id="rForm" method="dialog">
+    <h2>出發路線</h2>
+    <p class="hint" style="margin-top:-6px">營地之前要先去的地方，照順序排。地址可不填，不填就用名稱搜尋。</p>
+    <div id="stopEdit"></div>
+    <button type="button" class="ghost" id="addStop" style="width:100%;margin-bottom:12px">＋ 新增一站</button>
+    <div class="dRow"><button type="button" class="ghost" data-close>取消</button><button class="primary">儲存</button></div>
+  </form>
+</dialog>
 <dialog id="dlgX">
   <form id="xForm" method="dialog">
     <h2 id="xTitle">新增花費</h2>
@@ -325,7 +389,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
-const APP_VERSION = '2026-12-08-111420';
+const APP_VERSION = '2026-12-08-112622';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
 // ================================================================
 
@@ -450,11 +514,8 @@ async function openTrip(id) {
   const { data: t, error } = await sb.from('camp_trips').select('*').eq('id', id).single();
   if (error) return loadHome();
   trip = t;
-  $('#trName').textContent = t.name;
-  const dates = t.start_date ? md(t.start_date) + (t.end_date && t.end_date !== t.start_date ? '–' + md(t.end_date) : '') : '日期未定';
-  $('#trMeta').textContent = dates + '　' + (t.location || '營地未定');
-  $('#trCode').textContent = t.join_code;
-  show('vTrip'); setSec('gear');
+  renderHome();
+  show('vTrip'); setSec('home');
   await loadMembers();
   await Promise.all([loadItems(), loadBag(), loadExp(), loadEach()]);
   const later = (k, fn) => () => { clearTimeout(channel[k]); channel[k] = setTimeout(fn, 300); };
@@ -462,6 +523,7 @@ async function openTrip(id) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_items', filter: 'trip_id=eq.' + id }, later('ti', loadItems))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_expenses', filter: 'trip_id=eq.' + id }, later('te', loadExp))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_each_done', filter: 'trip_id=eq.' + id }, later('td', loadEach))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'camp_trips', filter: 'id=eq.' + id }, later('tt', reloadTrip))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'camp_members', filter: 'trip_id=eq.' + id }, later('tm', async () => { await loadMembers(); render(); renderBag(); renderMoney(); }))
     .subscribe();
 }
@@ -470,14 +532,102 @@ function leaveTrip() { if (channel) { sb.removeChannel(channel); channel = null;
 function setSec(s) {
   sec = s;
   document.querySelectorAll('#secTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.sec === s));
+  $('#secHome').classList.toggle('hide', s !== 'home');
   $('#secGear').classList.toggle('hide', s !== 'gear');
   $('#secBag').classList.toggle('hide', s !== 'bag');
   $('#secMoney').classList.toggle('hide', s !== 'money');
-  $('#addBtn').classList.toggle('hide', s === 'bag');
+  $('#addBtn').classList.toggle('hide', s === 'bag' || s === 'home');
   $('#addBtn').textContent = s === 'money' ? '＋ 新增花費' : '＋ 新增物品';
 }
 document.querySelectorAll('#secTabs button').forEach(b => b.onclick = () => { if (sec !== b.dataset.sec) { setSec(b.dataset.sec); window.scrollTo(0, 0); } });
 const nm = id => members[id] || '成員';
+
+// ---------- 首頁：營地資訊、出發路線 ----------
+const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const gdir = (dest, way) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(dest) + (way.length ? '&waypoints=' + way.map(encodeURIComponent).join('%7C') : '');
+const stopQ = st => st.q || st.name;
+async function reloadTrip() {
+  if (!trip) return;
+  const { data } = await sb.from('camp_trips').select('*').eq('id', trip.id).single();
+  if (data) { trip = data; renderHome(); }
+}
+function renderHome() {
+  const t = trip;
+  $('#trName').textContent = t.name;
+  const dates = t.start_date ? md(t.start_date) + (t.end_date && t.end_date !== t.start_date ? '–' + md(t.end_date) : '') : '日期未定';
+  $('#trMeta').textContent = dates + '　' + (t.location || '營地未定');
+  $('#trCode').textContent = t.join_code;
+  let cd = '';
+  if (t.start_date) {
+    const n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    const [y, m, d] = t.start_date.split('-').map(Number), [y2, m2, d2] = (t.end_date || t.start_date).split('-').map(Number);
+    const days = Math.round((new Date(y, m - 1, d) - today) / 864e5), after = Math.round((new Date(y2, m2 - 1, d2) - today) / 864e5);
+    cd = days > 1 ? `還有 ${days} 天出發` : days === 1 ? '明天就出發了！' : days === 0 ? '今天出發！' : after >= 0 ? '露營中！' : '';
+  }
+  $('#countdown').textContent = cd; $('#countdown').classList.toggle('hide', !cd);
+
+  const camp = t.address || t.location;
+  const row = (k, v) => `<dt>${k}</dt><dd>${v || '<span class="blank">未填</span>'}</dd>`;
+  $('#infoList').innerHTML =
+    row('營地', t.location ? esc(t.location) : '') +
+    row('地址', t.address ? `<a href="${esc(gmap(t.address))}" target="_blank" rel="noopener">${esc(t.address)}</a>` : '') +
+    row('營位', esc(t.site_no)) +
+    row('入營', esc(t.checkin)) + row('拔營', esc(t.checkout)) +
+    row('電話', t.phone ? `<a href="tel:${esc(t.phone.replace(/[^\d+]/g, ''))}">${esc(t.phone)}</a>` : '') +
+    (t.info_note ? `<dt>注意事項</dt><dd style="white-space:pre-line">${esc(t.info_note)}</dd>` : '');
+
+  const stops = Array.isArray(t.stops) ? t.stops : [];
+  $('#routeList').innerHTML = stops.map(st => `<li><span>${esc(st.name)}${st.q && st.q !== st.name ? `<small>${esc(st.q)}</small>` : ''}</span><a class="go" href="${esc(gdir(stopQ(st), []))}" target="_blank" rel="noopener">導航</a></li>`).join('') +
+    `<li class="camp"><span>${esc(t.location || '營地')}<small>${esc(t.address || (t.location ? '' : '還沒填營地'))}</small></span>${camp ? `<a class="go" href="${esc(gdir(camp, []))}" target="_blank" rel="noopener">導航</a>` : ''}</li>`;
+  const all = $('#navAll');
+  if (camp || stops.length) {
+    const dest = camp || stopQ(stops[stops.length - 1]), way = (camp ? stops : stops.slice(0, -1)).map(stopQ);
+    all.href = gdir(dest, way); all.classList.remove('hide');
+  } else all.classList.add('hide');
+}
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+$('#editTrip').onclick = () => {
+  const t = trip;
+  $('#eName').value = t.name || ''; $('#eStart').value = t.start_date || ''; $('#eEnd').value = t.end_date || '';
+  $('#eLoc').value = t.location || ''; $('#eAddr').value = t.address || ''; $('#eSite').value = t.site_no || '';
+  $('#ePhone').value = t.phone || ''; $('#eIn').value = t.checkin || ''; $('#eOut').value = t.checkout || ''; $('#eNote').value = t.info_note || '';
+  $('#dlgT').showModal();
+};
+$('#tForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim() || null;
+  const patch = { name: $('#eName').value.trim() || trip.name, start_date: v('#eStart'), end_date: v('#eEnd'), location: v('#eLoc'), address: v('#eAddr'),
+    site_no: v('#eSite'), phone: v('#ePhone'), checkin: v('#eIn'), checkout: v('#eOut'), info_note: v('#eNote') };
+  const { error } = await sb.from('camp_trips').update(patch).eq('id', trip.id);
+  if (error) return alert('儲存失敗：' + error.message);
+  Object.assign(trip, patch); renderHome(); $('#dlgT').close();
+};
+
+function stopRowHTML(st = {}) {
+  return `<div class="stopRow"><div class="f2"><input class="sName" placeholder="名稱，例如：好市多 中和店" value="${esc(st.name || '')}"><input class="sQ" placeholder="地址（可不填）" value="${esc(st.q && st.q !== st.name ? st.q : '')}"></div>
+    <button type="button" class="sUp" aria-label="往上移">↑</button><button type="button" class="sDel" aria-label="刪除這站">×</button></div>`;
+}
+function bindStops() {
+  $('#stopEdit').querySelectorAll('.sUp').forEach(b => b.onclick = () => { const r = b.closest('.stopRow'); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); });
+  $('#stopEdit').querySelectorAll('.sDel').forEach(b => b.onclick = () => b.closest('.stopRow').remove());
+}
+$('#editRoute').onclick = () => {
+  const stops = Array.isArray(trip.stops) ? trip.stops : [];
+  $('#stopEdit').innerHTML = (stops.length ? stops : [{}]).map(stopRowHTML).join('');
+  bindStops(); $('#dlgR').showModal();
+};
+$('#addStop').onclick = () => { $('#stopEdit').insertAdjacentHTML('beforeend', stopRowHTML()); bindStops(); $('#stopEdit').lastElementChild.querySelector('input').focus(); };
+$('#rForm').onsubmit = async e => {
+  e.preventDefault();
+  const stops = [...$('#stopEdit').querySelectorAll('.stopRow')].map(r => {
+    const name = r.querySelector('.sName').value.trim(), q = r.querySelector('.sQ').value.trim();
+    return name ? (q ? { name, q } : { name }) : null;
+  }).filter(Boolean);
+  const { error } = await sb.from('camp_trips').update({ stops }).eq('id', trip.id);
+  if (error) return alert('儲存失敗：' + error.message);
+  trip.stops = stops; renderHome(); $('#dlgR').close();
+};
 
 // ---------- 我的行李 ----------
 async function loadBag() {
@@ -806,7 +956,7 @@ $('#dlgDel').onclick = async () => {
 };
 $('#dlg').addEventListener('close', () => { $('#dlgDel').dataset.sure = ''; $('#dlgDel').textContent = '刪除這個品項'; });
 
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && trip) { await loadMembers(); loadItems(); loadExp(); loadEach(); } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && trip) { reloadTrip(); await loadMembers(); loadItems(); loadExp(); loadEach(); } });
 
 // ---------- 新版本提示 ----------
 let newVersion = null;
