@@ -175,3 +175,18 @@ drop policy if exists "camp trips owner update" on camp_trips;
 create policy "camp trips members update" on camp_trips for update to authenticated
   using (camp_is_member(id)) with check (camp_is_member(id));
 alter publication supabase_realtime add table camp_trips;
+
+-- ===== v6：個人頭像 =====
+alter table camp_profiles add column if not exists avatar_url text;
+-- 公開的圖片空間：大家都看得到頭像；每個人只能動自己資料夾（user id）裡的檔案
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('camp-avatars', 'camp-avatars', true, 1048576, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+create policy "camp avatars read own" on storage.objects for select to authenticated
+  using (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "camp avatars insert own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "camp avatars update own" on storage.objects for update to authenticated
+  using (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "camp avatars delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
