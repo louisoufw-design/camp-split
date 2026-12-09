@@ -282,9 +282,15 @@ img.av{object-fit:cover;background:var(--line)}
 .mRow button{min-height:38px;font-size:14px}
 .arrow{color:var(--mute)}
 .mRow.settle{background:transparent;border-style:dashed}
-.checks{display:flex;flex-wrap:wrap;gap:8px}
-.checks label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;min-height:40px;cursor:pointer}
-.checks input{width:18px;height:18px;accent-color:var(--pine2)}
+.faces{display:flex;flex-wrap:wrap;gap:10px 6px}
+.faces label{display:grid;justify-items:center;gap:4px;width:60px;cursor:pointer;color:var(--mute)}
+.faces input{position:absolute;opacity:0;pointer-events:none}
+.faces .av{width:44px;height:44px;font-size:18px;filter:grayscale(1);opacity:.35;outline:2.5px solid transparent;outline-offset:2px}
+.faces small{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faces label:has(input:checked){color:var(--ink)}
+.faces label:has(input:checked) .av{filter:none;opacity:1;outline-color:var(--pine2)}
+.faces label:has(input:focus-visible) .av{outline-color:var(--tent)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .catTabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:-6px calc(-1 * max(4vw,16px)) 4px;padding:2px max(4vw,16px) 8px;scrollbar-width:none}
 .catTabs::-webkit-scrollbar{display:none}
 .catTabs button{flex:none;scroll-snap-align:start;min-height:40px;border-radius:999px;padding:0 14px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-weight:500;font-size:15px;white-space:nowrap}
@@ -391,7 +397,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
       <div class="field"><label for="xAmt">金額（元）</label><input id="xAmt" type="number" inputmode="numeric" min="1" required></div>
       <div class="field"><label for="xPayer">誰先付的</label><select id="xPayer"></select></div>
     </div>
-    <div class="field"><label>誰要分</label><div class="checks" id="xSplit"></div></div>
+    <div class="field"><label>誰要分</label><div class="faces" id="xSplit"></div></div>
     <p class="msg" id="xMsg"></p>
     <div class="dRow"><button type="button" class="ghost" id="xCancel">取消</button><button class="primary">儲存</button></div>
     <div class="dRow"><button type="button" class="del hide" id="xDel">刪除這筆</button></div>
@@ -405,7 +411,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
-const APP_VERSION = '2026-12-09-125037';
+const APP_VERSION = '2026-12-09-125442';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1dWZjdmlydGNoeGl6a25uamhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzYzMDQsImV4cCI6MjEwOTk1MjMwNH0.-2lGVO7LRUap5y8EPPUq8fqs8P-ceELy4xXijji-3jo';
 // ================================================================
 
@@ -851,7 +857,7 @@ function openX(e) {
   $('#xPayer').innerHTML = Object.entries(members).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
   $('#xPayer').value = e?.payer || me.id;
   $('#xSplit').innerHTML = Object.entries(members).map(([id, n]) =>
-    `<label><input type="checkbox" value="${esc(id)}"${!e || e.split_among.includes(id) ? ' checked' : ''}>${esc(n)}</label>`).join('');
+    `<label><input type="checkbox" value="${esc(id)}"${!e || e.split_among.includes(id) ? ' checked' : ''}>${av(id, n)}<small>${esc(n)}</small></label>`).join('');
   $('#xDel').classList.toggle('hide', !e);
   $('#dlgX').showModal(); if (!e) $('#xName').focus();
 }
@@ -897,7 +903,7 @@ function render() {
   $('#sBar').style.width = (total ? claimed / total * 100 : 0) + '%';
   $('#sBought').textContent = one.filter(i => i.status === 'bought' || i.status === 'packed').length;
   $('#people').innerHTML = Object.entries(members).map(([id, n]) =>
-    `<span class="chip">${av(id, n)}${esc(n)}・${one.filter(i => i.assignee === id).length} 項</span>`).join('');
+    `<span class="chip" title="${esc(n)}">${av(id, n)}<span class="vh">${esc(n)}</span>${one.filter(i => i.assignee === id).length} 項</span>`).join('');
 
   const catOf = i => CATS.includes(i.category) ? i.category : '其他';
   const byStatus = one.filter(i => filter === 'all' || (filter === 'open' ? i.status === 'open' : i.assignee === me.id));
