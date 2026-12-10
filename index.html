@@ -145,6 +145,16 @@ details.panel{margin-top:14px}details summary{cursor:pointer;font-weight:700;min
 .sign{background:var(--pine);color:#fff;border-radius:16px;padding:20px;position:relative;overflow:hidden}
 .sign h1{font-size:clamp(30px,7vw,42px);padding-right:70px}
 .sign p{margin:6px 0 0;opacity:.85;font-size:15px}
+.crew{position:relative;z-index:1;margin-top:6px}
+.crew summary{display:flex;align-items:center;gap:10px;min-height:44px;width:fit-content;font-size:14px;list-style:none}
+.crew summary::-webkit-details-marker{display:none}
+.crew summary:focus-visible{outline:3px solid var(--tent);border-radius:8px}
+.crew summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.crew[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.crew .stack{display:flex}.crew .stack .av{box-shadow:0 0 0 2px var(--pine)}.crew .stack .av+.av{margin-left:-6px}
+.crewList{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
+.crewList .chip{max-width:100%;background:var(--pine);border-color:rgba(255,255,255,.28);overflow-wrap:anywhere}
+.crewList .chip small{opacity:.8}
 .sign svg{position:absolute;right:-6px;bottom:-4px;width:110px;opacity:.9}
 .share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .share code{background:rgba(255,255,255,.14);padding:6px 10px;border-radius:8px;font-size:16px;letter-spacing:.1em}
@@ -174,6 +184,7 @@ img.av{object-fit:cover;background:var(--line)}
     <h1 id="trName"></h1>
     <p id="trMeta"></p>
     <div class="share"><span style="font-size:14px;opacity:.85">邀請碼</span><code id="trCode"></code><button id="copyLink">複製邀請連結</button></div>
+    <details class="crew hide" id="crew"><summary><span class="stack" id="crewStack" aria-hidden="true"></span><span id="crewCount"></span></summary><div class="crewList" id="crewList"></div></details>
     <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 80 30 30l20 28 22-40 48 62z" fill="#2C5540"/><path d="M72 18 60 40h24z" fill="#FFFFFF" opacity=".25"/><path d="M40 80l16-26 16 26z" fill="#EE6A24"/></svg>
   </div>
   <p class="countdown" id="countdown"></p>
@@ -375,7 +386,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
     <div class="field"><label for="eLoc">營地名稱</label><input id="eLoc"></div>
     <div class="field"><label for="eAddr">地址（導航用，可不填，不填就用營地名稱）</label><input id="eAddr"></div>
     <div class="dRow"><button type="button" class="ghost" data-close>取消</button><button class="primary">儲存</button></div>
-    <div class="dRow"><button type="button" class="del hide" id="tDel">刪除這個露營團</button></div>
+    <div class="dRow"><button type="button" class="del hide" id="tDel">刪除這個露營團</button><button type="button" class="del hide" id="tLeave">退出這個露營團</button></div>
   </form>
 </dialog>
 <dialog id="dlgC">
@@ -435,7 +446,7 @@ dialog h2{font-size:26px;margin-bottom:14px}
 {
 // ====== 設定：換成你 Supabase 專案的 URL 和 publishable key ======
 const SB_URL = 'https://vuufcvirtchxizknnjhe.supabase.co';
-const APP_VERSION = '2026-12-10-203108';
+const APP_VERSION = '2026-12-10-211509';
 const SB_KEY = 'sb_publishable_uEyODoGpM0o9lW0CVF4WfA_v1HkwUtm';
 // ================================================================
 
@@ -511,7 +522,7 @@ function renderMe() {
   $('#meAv').innerHTML = av(me.id, me.name);
   $('#pAvBig').innerHTML = av(me.id, me.name);
   $('#pAvDel').classList.toggle('hide', !avatars[me.id]);
-  if (trip) { members[me.id] = me.name; render(); renderBag(); renderMoney(); }
+  if (trip) { members[me.id] = me.name; renderCrew(); render(); renderBag(); renderMoney(); }
 }
 $('#meBtn').onclick = () => {
   $('#pName').value = me.name; $('#pLogin').textContent = me.login; $('#pMsg').textContent = '';
@@ -629,8 +640,9 @@ async function openTrip(id) {
   leaveTrip();
   const { data: t, error } = await sb.from('camp_trips').select('*').eq('id', id).single();
   if (error) return loadHome();
-  trip = t;
-  renderHome();
+  trip = t; members = {}; items = [];
+  $('#crew').open = false;
+  renderHome(); renderCrew();
   show('vTrip'); setSec('home');
   await loadMembers();
   await Promise.all([loadItems(), loadBag(), loadExp(), loadEach()]);
@@ -693,6 +705,14 @@ function renderHome() {
     all.href = gdir(dest, way); all.classList.remove('hide');
   } else all.classList.add('hide');
 }
+// 團名下方的成員：平常只露出頭像和人數，點開才列名字；團主排第一個
+function renderCrew() {
+  const list = Object.entries(members).sort(([a], [b]) => (b === trip.owner) - (a === trip.owner));
+  $('#crew').classList.toggle('hide', !list.length);
+  $('#crewStack').innerHTML = list.slice(0, 6).map(([id, n]) => av(id, n)).join('');
+  $('#crewCount').textContent = `${list.length} 位成員`;
+  $('#crewList').innerHTML = list.map(([id, n]) => `<span class="chip">${av(id, n)}<span>${esc(n)}${id === trip.owner ? ' <small>團主</small>' : ''}</span></span>`).join('');
+}
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 $('#editTrip').onclick = () => {
@@ -700,6 +720,7 @@ $('#editTrip').onclick = () => {
   $('#eName').value = t.name || ''; $('#eStart').value = t.start_date || ''; $('#eEnd').value = t.end_date || '';
   $('#eLoc').value = t.location || ''; $('#eAddr').value = t.address || '';
   $('#tDel').classList.toggle('hide', t.owner !== me.id);
+  $('#tLeave').classList.toggle('hide', t.owner === me.id);  // 團主不能退團，只能刪團
   $('#dlgT').showModal();
 };
 $('#tDel').onclick = async () => {
@@ -709,7 +730,32 @@ $('#tDel').onclick = async () => {
   if (error || !data.length) return alert('刪除失敗：' + (error ? error.message : '只有團主可以刪除'));
   $('#dlgT').close(); leaveTrip(); loadHome();
 };
-$('#dlgT').addEventListener('close', () => { $('#tDel').dataset.sure = ''; $('#tDel').textContent = '刪除這個露營團'; });
+$('#tLeave').onclick = async () => {
+  const b = $('#tLeave'), id = trip.id;
+  b.disabled = true;
+  try {
+    // 先抓最新的花費：帳沒結清就走，其他人會算不清楚
+    const { data, error } = await sb.from('camp_expenses').select('*').eq('trip_id', id).order('created_at', { ascending: false });
+    if (error) return alert('讀取分帳失敗：' + error.message);
+    expenses = data; renderMoney();
+    const bal = balances()[me.id] || 0;
+    if (Math.abs(bal) > 0.5) return alert(`你的帳還沒結清（${bal > 0 ? '別人要給你' : '你要付'} $${Math.round(Math.abs(bal)).toLocaleString()}），請先到「分帳」結清再退出。`);
+    if (b.dataset.sure !== '1') {
+      const n = items.filter(i => i.mode !== 'each' && i.assignee === me.id).length;
+      b.dataset.sure = '1'; b.textContent = '再按一次確定退出' + (n ? `（你認領的 ${n} 項會放回清單）` : ''); return;
+    }
+    // 退團後就沒有權限改裝備，所以要先放回去
+    const { error: e1 } = await sb.from('camp_items').update({ assignee: null, status: 'open' }).eq('trip_id', id).eq('assignee', me.id);
+    if (e1) return alert('退出失敗：' + e1.message);
+    const { error: e2 } = await sb.from('camp_members').delete().eq('trip_id', id).eq('user_id', me.id);
+    if (e2) { loadItems(); return alert('退出失敗：' + e2.message); }
+    $('#dlgT').close(); leaveTrip(); loadHome();
+  } finally { b.disabled = false; }
+};
+$('#dlgT').addEventListener('close', () => {
+  $('#tDel').dataset.sure = ''; $('#tDel').textContent = '刪除這個露營團';
+  $('#tLeave').dataset.sure = ''; $('#tLeave').textContent = '退出這個露營團';
+});
 $('#tForm').onsubmit = async e => {
   e.preventDefault();
   const v = id => $(id).value.trim() || null;
@@ -906,10 +952,12 @@ $('#xDel').onclick = async () => {
 $('#dlgX').addEventListener('close', () => { $('#xDel').dataset.sure = ''; $('#xDel').textContent = '刪除這筆'; });
 
 async function loadMembers() {
+  if (!trip) return;
   const { data: ms } = await sb.from('camp_members').select('user_id').eq('trip_id', trip.id);
   const ids = (ms || []).map(m => m.user_id);
   const { data: ps } = ids.length ? await sb.from('camp_profiles').select('id,name,avatar_url').in('id', ids) : { data: [] };
   members = {}; ids.forEach(i => members[i] = '成員'); (ps || []).forEach(p => { members[p.id] = p.name; avatars[p.id] = p.avatar_url || ''; });
+  if (trip) renderCrew();
 }
 async function loadItems() {
   if (!trip) return;
@@ -957,7 +1005,7 @@ function render() {
 
 function eachItemHTML(i) {
   const ids = bringersOf(i), n = ids.filter(id => packed(i.id, id)).length, mine = packed(i.id, me.id), amI = ids.includes(me.id);
-  const who = i.bringers?.length ? `${ids.length} 人要帶` : '全員要帶';
+  const who = i.bringers?.length ? (ids.length ? `${ids.length} 人要帶` : '還沒指定誰帶') : '全員要帶';
   return `<article class="item each">
     <div class="ih"><h3>${esc(i.name)}${i.qty ? `<small>${esc(i.qty)}</small>` : ''}</h3><button class="edit" data-act="edit" data-id="${esc(i.id)}">編輯</button></div>
     ${i.note ? `<div class="sub"><span>${esc(i.note)}</span></div>` : ''}
