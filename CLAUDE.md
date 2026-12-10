@@ -48,7 +48,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 後端（Supabase）
 
-- **專案**：project ref 是 `vuufcvirtchxizknnjhe`。anon key 直接寫在 `index.html` 是刻意的，安全性靠 RLS。
+- **專案**：project ref 是 `vuufcvirtchxizknnjhe`。publishable key 直接寫在 `index.html` 是刻意的，安全性靠 RLS。
 - **共用專案**：同一個 Supabase 專案還有其他無關的表（`english_phrase_docs`、`fitness_*`）。這個 App 只能動 `camp_*` 開頭的表和 `camp-avatars` 儲存空間。
 - **資料庫結構檔**：`supabase-setup.sql` 是資料庫變更的歷史紀錄，只往後加，用 `-- ===== vN：... =====` 分段。改資料庫時，要套用到線上專案（例如用 Supabase migration），**也要**把同樣的 SQL 補進這個檔案，加成新的 `vN` 段落。
 - **資料表**
