@@ -190,3 +190,10 @@ create policy "camp avatars update own" on storage.objects for update to authent
   using (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "camp avatars delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'camp-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ===== v7：成員不能更改團主 =====
+-- RLS 只管哪幾列，不管欄位；所以只開放可編輯的欄位，owner、join_code、id、created_at 都不能改
+-- 以後 camp_trips 新增可編輯的欄位時，要在這裡補 grant update (欄位)
+revoke update on camp_trips from authenticated;
+grant update (name, start_date, end_date, location, address, site_no, checkin, checkout, phone, info_note, stops)
+  on camp_trips to authenticated;
