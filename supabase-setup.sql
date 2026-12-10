@@ -197,3 +197,29 @@ create policy "camp avatars delete own" on storage.objects for delete to authent
 revoke update on camp_trips from authenticated;
 grant update (name, start_date, end_date, location, address, site_no, checkin, checkout, phone, info_note, stops)
   on camp_trips to authenticated;
+
+-- ===== v8：個人資料只給同團的人看、收回多餘權限 =====
+-- 我和這個人是否同團（security definer：避免查成員表時又觸發 RLS）
+create or replace function camp_shares_trip(u uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (
+    select 1 from camp_members a join camp_members b on b.trip_id = a.trip_id
+    where a.user_id = auth.uid() and b.user_id = u);
+$$;
+revoke execute on function camp_shares_trip(uuid) from public, anon;
+grant execute on function camp_shares_trip(uuid) to authenticated;
+
+-- 問題 1：只有自己和同團的人看得到
+drop policy if exists "camp profiles readable" on camp_profiles;
+drop policy if exists "camp profiles read same trip" on camp_profiles;
+create policy "camp profiles read same trip" on camp_profiles for select to authenticated
+  using (id = auth.uid() or camp_shares_trip(id));
+
+-- 問題 2：沒登入的人全部收回；登入的人收回用不到的
+revoke all on camp_profiles, camp_trips, camp_members, camp_items, camp_personal, camp_expenses, camp_each_done from anon;
+revoke truncate, references, trigger on camp_profiles, camp_trips, camp_members, camp_items, camp_personal, camp_expenses, camp_each_done from authenticated;
+
+-- 問題 3：補上 with check
+drop policy if exists "camp profile update own" on camp_profiles;
+create policy "camp profile update own" on camp_profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());

@@ -60,7 +60,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `camp_expenses`：花費。包含付款人 `payer`、分攤的人 `split_among uuid[]`；還款記成 `kind='settle'`。
   - `camp_profiles`：顯示名稱 `name` 和頭像 `avatar_url`。
   - 刪除 `camp_trips` 時，其他相關的表會一起刪除。
-- **RLS**：用 `security definer` 函式 `camp_is_member(trip_id)` 判斷是否為成員，避免權限規則互相遞迴。建團和加入走 RPC `camp_create_trip`、`camp_join`。只有團主能刪團。`camp_trips` 用欄位權限限制成員能改的欄位（`owner`、`join_code` 不能改），新增可編輯欄位時要補 `grant update (欄位)`。
+- **RLS**：用 `security definer` 函式 `camp_is_member(trip_id)` 判斷是否為成員，避免權限規則互相遞迴。個人資料只有自己和同團的人看得到（`camp_shares_trip(user_id)`）。建團和加入走 RPC `camp_create_trip`、`camp_join`。只有團主能刪團。`camp_trips` 用欄位權限限制成員能改的欄位（`owner`、`join_code` 不能改），新增可編輯欄位時要補 `grant update (欄位)`。
 - **頭像**：前端先把照片裁成正方形、縮成 256px，再存到公開的 `camp-avatars` 空間，路徑是 `<user id>/<時間戳記>.jpg`。儲存權限限制每個人只能寫入自己的資料夾。
 
 ## 安全規則
